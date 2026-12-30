@@ -6961,11 +6961,7 @@ impl Launcher {
                 if let Some(ed) = &mut tc.editor
                     && std::mem::take(&mut ed.keyboard_request)
                 {
-                    let text = if ed.editing_save_desc {
-                        ed.save_desc_input.clone()
-                    } else {
-                        ed.save_name_input.clone()
-                    };
+                    let text = crate::ha_launcher::client::touch_ui::editor_keyboard_text(tc);
                     crate::ha_launcher::platform::show(&text);
                 }
                 if ended || closed {

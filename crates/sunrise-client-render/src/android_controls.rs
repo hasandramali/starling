@@ -101,7 +101,8 @@ pub fn camera_delta(delta: [f32; 2], width: u32, height: u32, s: &Settings) -> [
 }
 
 /// Touch camera turn scaled by the in-game mouse sensitivity slider, axis inversion,
-/// and zoom turn scale, with a responsive mobile base multiplier.
+/// and zoom turn scale. A physical pixel is one mouse count (0.15 degrees at
+/// the default Java sensitivity), without an extra mobile boost or minimum speed.
 #[allow(clippy::too_many_arguments)]
 pub fn camera_delta_with_mouse(
     delta: [f32; 2],
@@ -113,16 +114,18 @@ pub fn camera_delta_with_mouse(
     invert_y: bool,
     zoom_scale: f32,
 ) -> [f32; 2] {
-    let base = camera_delta(delta, width, height, s);
+    let base = [
+        delta[0] * width as f32 * 0.15 * s.sensitivity * s.sensitivity_horizontal,
+        delta[1] * height as f32 * 0.15 * s.sensitivity * s.sensitivity_vertical,
+    ];
     let m = if mouse_sensitivity.is_finite() {
         mouse_sensitivity.clamp(0.0, 1.0)
     } else {
         0.5
     };
-    // Vanilla mouse sensitivity curve ((s * 0.6 + 0.2)^3 * 8.0), normalized to 1.0 at s = 0.5,
-    // combined with a 1.75x mobile thumb-turn responsiveness boost.
+    // Java mouse sensitivity curve, normalized to 1.0 at sensitivity 0.5.
     let ss = m * 0.6 + 0.2;
-    let mouse_scale = (ss * ss * ss * 8.0).max(0.15) * 1.75;
+    let mouse_scale = ss * ss * ss * 8.0;
     let zoom = if zoom_scale.is_finite() {
         zoom_scale.clamp(0.05, 1.0)
     } else {
@@ -208,6 +211,8 @@ pub struct TouchControls {
     passthrough_fingers: BTreeSet<u64>,
     custom_fingers: BTreeMap<u64, String>,
     latched_custom: BTreeSet<String>,
+    // LOOKUP: session visibility membership; traversal never drives input order.
+    hidden_custom: BTreeSet<usize>,
     latched_controls: u16,
     custom_events: Vec<(String, bool)>,
     pending: PadState,
@@ -260,6 +265,7 @@ impl Default for TouchControls {
             passthrough_fingers: BTreeSet::new(),
             custom_fingers: BTreeMap::new(),
             latched_custom: BTreeSet::new(),
+            hidden_custom: BTreeSet::new(),
             latched_controls: 0,
             custom_events: Vec::new(),
             pending: PadState::default(),
@@ -926,6 +932,7 @@ impl TouchControls {
                 },
                 _,
             )) = self.fingers.remove(&id)
+                && !self.settings.manual_buttons
                 && (!self.crosshair() || self.settings.crosshair_gestures)
                 && !dragged
                 && since.elapsed() < HOLD_DELAY
@@ -1160,7 +1167,8 @@ impl TouchControls {
         self.aim = self.tap_aim.take();
         self.holding_use = false;
         self.holding = false;
-        if !self.crosshair() || self.settings.crosshair_gestures {
+        if !self.settings.manual_buttons && (!self.crosshair() || self.settings.crosshair_gestures)
+        {
             for (role, point) in self.fingers.values_mut() {
                 if let Role::Look {
                     start: _,
@@ -2029,6 +2037,63 @@ fn starling_utility(
 
 #[cfg(test)]
 mod tests {
+    fn gesture_controls() -> TouchControls {
+        let mut controls = TouchControls::default();
+        controls.settings.manual_buttons = false;
+        controls.settings.dynamic_joystick = true;
+        controls
+    }
+
+    #[test]
+    fn manual_controls_leave_world_taps_holds_and_movement_to_buttons() {
+        let mut controls = TouchControls::default();
+        controls.viewport(1920, 1080);
+        for mode in Mode::ALL {
+            controls.settings.mode = mode;
+            controls.settings.crosshair_gestures = true;
+            controls.settings.dynamic_joystick = true;
+            assert!(!controls.visible(Control::Move));
+            controls.update(1, [0.1, 0.7], true, false);
+            for (role, _) in controls.fingers.values_mut() {
+                if let Role::Look { since, .. } = role {
+                    *since = Instant::now() - HOLD_DELAY - Duration::from_millis(1);
+                }
+            }
+            assert_eq!(controls.poll_state(), PadState::default());
+            assert_ne!(controls.update(1, [0.15, 0.7], false, false), [0.0; 2]);
+            controls.update(1, [0.15, 0.7], false, true);
+            assert_eq!(controls.take_tap(), None);
+            controls.update(2, [0.5, 0.4], true, false);
+            controls.update(2, [0.5, 0.4], false, true);
+            assert_eq!(controls.take_tap(), None);
+            controls.clear();
+        }
+        let attack = controls.placement(Control::Attack).center;
+        controls.settings.mode = Mode::Crosshair;
+        controls.update(3, attack, true, false);
+        assert_eq!(controls.poll_state().triggers[1], 1.0);
+        controls.update(3, attack, false, true);
+        assert_eq!(controls.poll_state().triggers[1], 0.0);
+    }
+
+    #[test]
+    fn touch_camera_uses_java_mouse_counts_without_a_mobile_boost() {
+        for (width, height) in [(2048, 1024), (1024, 2048)] {
+            let delta = [100.0 / width as f32, 100.0 / height as f32];
+            let turn = camera_delta_with_mouse(
+                delta,
+                width,
+                height,
+                &Settings::default(),
+                0.5,
+                false,
+                false,
+                1.0,
+            );
+            assert_eq!(turn, [15.000001, 15.000001]);
+        }
+    }
+
     #[test]
     fn joystick_active_zones_mirror_with_left_handed_layouts() {
         for (area, start) in [
@@ -2037,7 +2102,7 @@ mod tests {
             (JoystickMoveArea::FollowFinger, [0.25, 0.42]),
         ] {
             for left_handed in [false, true] {
-                let mut touch = TouchControls::default();
+                let mut touch = gesture_controls();
                 touch.viewport(1920, 1080);
                 touch.settings.control_style = ControlStyle::GoyControl;
                 touch.settings.mode = Mode::Crosshair;
@@ -2065,7 +2130,7 @@ mod tests {
         for (w, h) in [(2560, 1600), (2400, 1080), (1080, 2400), (240, 320)] {
             for left_handed in [false, true] {
                 for mode in Mode::ALL {
-                    let mut touch = TouchControls::default();
+                    let mut touch = gesture_controls();
                     touch.viewport(w, h);
                     touch.settings.left_handed = left_handed;
                     touch.settings.mode = mode;
@@ -2094,7 +2159,7 @@ mod tests {
     }
     #[test]
     fn dynamic_area_follows_the_configured_width_and_height() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.dynamic_area_x = 0.25;
         t.settings.dynamic_area_y = 0.5;
         let area = t.dynamic_area();
@@ -2119,7 +2184,7 @@ mod tests {
 
     #[test]
     fn dynamic_joystick_spawns_only_in_the_movement_strip_and_locks_its_frame() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.dynamic_joystick = true;
         // Outside the movement-side quarter this stays a camera gesture.
         t.update(1, [0.5, 0.5], true, false);
@@ -2143,7 +2208,7 @@ mod tests {
 
     #[test]
     fn dynamic_joystick_respects_hidden_controls_and_has_no_fixed_hitbox() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.dynamic_joystick = true;
         t.settings.dynamic_area_x = 0.05;
         let home = t.placement(Control::Move).center;
@@ -2177,7 +2242,7 @@ mod tests {
 
     #[test]
     fn dynamic_joystick_keeps_fixed_and_dpad_controls_and_button_priority() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.dynamic_joystick = false;
         t.settings.joystick_style.move_area = JoystickMoveArea::AbsoluteFixed;
         let home = t.placement(Control::Move).center;
@@ -2243,7 +2308,7 @@ mod tests {
             assert!(!item_uses_on_tap(&id));
             assert!(projectile_crosshair(&id));
         }
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         assert!(!projectile_crosshair("minecraft:firework_rocket"));
         t.projectile_crosshair = true;
@@ -2270,7 +2335,7 @@ mod tests {
         let restored: Settings = serde_json::from_value(old).unwrap();
         assert_eq!(restored.layouts[0][0].center, [0.2, 0.7]);
         assert!(!restored.offhand_button);
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         assert!(!t.visible(Control::Offhand));
         t.settings.offhand_button = true;
         let p = t.placement(Control::Offhand).center;
@@ -2382,7 +2447,7 @@ mod tests {
             (Mode::Dpad, true),
         ] {
             for held_use in [false, true] {
-                let mut t = TouchControls::default();
+                let mut t = gesture_controls();
                 t.settings.mode = mode;
                 t.settings.split_controls = split;
                 t.settings.crosshair_gestures = true;
@@ -2425,7 +2490,7 @@ mod tests {
     }
     #[test]
     fn global_button_scale_changes_hit_geometry_without_rewriting_saved_layouts() {
-        let mut touch = TouchControls::default();
+        let mut touch = gesture_controls();
         touch.viewport(1920, 1080);
         let before = touch.placement(Control::Jump);
         let stored = touch.settings.placement(Control::Jump).size;
@@ -2440,7 +2505,7 @@ mod tests {
 
     #[test]
     fn controls_keep_out_of_the_camera_cutout_and_stay_put_without_one() {
-        let mut touch = TouchControls::default();
+        let mut touch = gesture_controls();
         touch.viewport(2400, 1080);
         let rects = |t: &TouchControls| -> Vec<[f32; 4]> {
             Control::ALL
@@ -2499,7 +2564,7 @@ mod tests {
     }
     #[test]
     fn portrait_factory_shortcuts_do_not_overlap_and_margins_do_not_move_controls() {
-        let mut touch = TouchControls::default();
+        let mut touch = gesture_controls();
         touch.viewport(480, 854);
         let controls = [
             Control::Debug,
@@ -2531,7 +2596,7 @@ mod tests {
     use super::*;
     #[test]
     fn editor_add_row_creates_a_button_without_closing_the_editor() {
-        let mut touch = TouchControls::default();
+        let mut touch = gesture_controls();
         touch.viewport(1920, 1080);
         touch.open_editor();
         assert!(!touch.edit_touch(1, [0.15, 0.165], true, true));
@@ -2545,7 +2610,7 @@ mod tests {
 
     #[test]
     fn keypad_utility_overlay_keeps_buttons_without_movement_targets() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.viewport(1920, 1080);
         t.auxiliary_only = true;
         assert!(!t.visible(Control::Move));
@@ -2567,7 +2632,7 @@ mod tests {
     }
     #[test]
     fn shortcuts_consume_their_finger_and_preserve_movement() {
-        let mut touch = TouchControls::default();
+        let mut touch = gesture_controls();
         touch.update(1, [0.13, 0.76], true, false);
         touch.update(1, [0.13, 0.68], false, false);
         let moving = touch.poll_state().left;
@@ -2595,7 +2660,7 @@ mod tests {
     }
     #[test]
     fn contextual_button_is_opt_in_targeted_and_owned_until_release() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         t.context_use = true;
         assert!(!t.visible(Control::Use));
@@ -2612,7 +2677,7 @@ mod tests {
     }
     #[test]
     fn looking_with_food_does_not_start_eating_and_use_button_never_disappears() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         t.hold_uses_item = true;
         t.update(1, [0.6, 0.4], true, false);
@@ -2627,7 +2692,7 @@ mod tests {
     }
     #[test]
     fn all_four_schemes_are_selectable_and_large_icons_remain_inside_the_surface() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         for (i, (mode, split, _)) in Mode::SCHEMES.into_iter().enumerate() {
             t.settings.mode = mode;
             t.settings.split_controls = split;
@@ -2644,7 +2709,7 @@ mod tests {
     #[test]
     fn optional_crosshair_gestures_target_center_for_both_movement_schemes() {
         for (mode, split) in [(Mode::Crosshair, false), (Mode::Dpad, true)] {
-            let mut t = TouchControls::default();
+            let mut t = gesture_controls();
             t.settings.mode = mode;
             t.settings.split_controls = split;
             t.settings.crosshair_gestures = true;
@@ -2660,7 +2725,7 @@ mod tests {
     }
     #[test]
     fn quick_tap_survives_one_poll_and_shared_buttons_release_independently() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.update(1, [0.92, 0.78], true, false);
         t.update(1, [0.92, 0.78], false, true);
         assert!(t.poll_state().held(Button::South));
@@ -2674,7 +2739,7 @@ mod tests {
     }
     #[test]
     fn joystick_camera_and_jump_have_independent_owners() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.update(1, [0.13, 0.76], true, false);
         t.update(1, [0.20, 0.64], false, false);
         t.update(2, [0.6, 0.4], true, false);
@@ -2691,7 +2756,7 @@ mod tests {
     }
     #[test]
     fn auto_sprint_starts_outside_and_stops_inside_the_joystick() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.sprint_with_joystick = true;
         t.update(1, [0.13, 0.76], true, false);
         t.update(1, [0.13, 0.62], false, false);
@@ -2703,7 +2768,7 @@ mod tests {
     }
     #[test]
     fn tap_aim_and_camera_drag_are_distinct() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         t.update(1, [0.6, 0.4], true, false);
         t.update(1, [0.6, 0.4], false, true);
@@ -2722,7 +2787,7 @@ mod tests {
     fn interaction_button_look_covers_attack_use_and_shield_without_releasing() {
         for (control, trigger) in [(Control::Attack, 1), (Control::Use, 0)] {
             for enabled in [true, false] {
-                let mut touch = TouchControls::default();
+                let mut touch = gesture_controls();
                 touch.settings.mode = Mode::Crosshair;
                 touch.shield_available = true;
                 touch.settings.attack_button_look = enabled;
@@ -2744,7 +2809,7 @@ mod tests {
 
     #[test]
     fn long_hold_keeps_mining_while_the_camera_turns() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         t.update(1, [0.6, 0.4], true, false);
         if let Some((Role::Look { since, .. }, _)) = t.fingers.get_mut(&1) {
@@ -2760,7 +2825,7 @@ mod tests {
     }
     #[test]
     fn held_food_survives_drift_and_releases_with_its_owner() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         t.hold_uses_item = true;
         t.update(1, [0.6, 0.4], true, false);
@@ -2782,7 +2847,7 @@ mod tests {
     }
     #[test]
     fn contextual_hold_can_latch_use_without_turning_short_taps_into_holds() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         t.update(1, [0.6, 0.4], true, false);
         t.poll_state();
@@ -2806,7 +2871,7 @@ mod tests {
     }
     #[test]
     fn touch_marker_follows_camera_drag_without_starting_an_action() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         assert_eq!(t.pointer(), None);
         t.update(1, [0.6, 0.4], true, false);
@@ -2824,7 +2889,7 @@ mod tests {
     }
     #[test]
     fn cancel_layout_preserves_already_applied_touch_options() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.settings.mode = Mode::Tap;
         t.settings.left_handed = true;
         let original = t.settings.placement(Control::Move).center;
@@ -2840,7 +2905,7 @@ mod tests {
     #[test]
     fn hold_crouch_starts_on_first_touch_and_ends_on_release() {
         for mode in [Mode::Crosshair, Mode::Dpad] {
-            let mut t = TouchControls::default();
+            let mut t = gesture_controls();
             t.settings.mode = mode;
             t.toggle_crouch = false;
             let point = t.settings.placement(Control::Sneak).center;
@@ -2859,7 +2924,7 @@ mod tests {
     }
     #[test]
     fn flight_clears_ground_latch_and_descends_only_until_release() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         for mode in [Mode::Tap, Mode::Crosshair, Mode::Dpad] {
             t.settings.mode = mode;
             let mut placement = t.settings.placement(Control::Sneak);
@@ -2911,7 +2976,7 @@ mod tests {
     }
     #[test]
     fn editing_owns_input_and_cancel_restores_layouts() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.open_editor();
         t.edit_touch(1, [0.13, 0.76], true, false);
         t.edit_touch(1, [0.18, 0.70], false, true);
@@ -2931,7 +2996,7 @@ mod tests {
     }
     #[test]
     fn editor_deselects_and_can_apply_opacity_to_the_current_mode() {
-        let mut t = TouchControls::default();
+        let mut t = gesture_controls();
         t.open_editor();
         t.edit_touch(1, [0.13, 0.76], true, true);
         t.edit_touch(2, [0.4, 0.82], true, true); // Opacity

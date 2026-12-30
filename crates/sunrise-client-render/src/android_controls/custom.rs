@@ -14,6 +14,16 @@ pub struct CustomButton {
     pub third_key: String,
     #[serde(default)]
     pub custom_label: String,
+    /// A single chat line or slash command sent on press, without opening chat.
+    #[serde(default)]
+    pub chat_message: String,
+    /// Custom-button indices toggled as a group. Deletion remaps these references.
+    #[serde(default)]
+    pub toggle_targets: Vec<usize>,
+    /// Fixed screen-edge origins keep scaling continuous while a button is moved.
+    /// Older profiles derive them once from their unscaled placements.
+    #[serde(default)]
+    pub scale_origins: Option<[[f32; 2]; 3]>,
     #[serde(default)]
     pub always_visible: bool,
     pub layouts: [Placement; 3],
@@ -25,6 +35,9 @@ impl CustomButton {
             second_key: String::new(),
             third_key: String::new(),
             custom_label: String::new(),
+            chat_message: String::new(),
+            toggle_targets: Vec::new(),
+            scale_origins: None,
             always_visible: false,
             layouts: [Placement::new(
                 0.68 + (index % 3) as f32 * 0.1,
@@ -32,6 +45,31 @@ impl CustomButton {
                 0.105,
             ); 3],
         }
+    }
+    pub fn scale_origin(&self, mode: usize) -> [f32; 2] {
+        self.scale_origins.map_or_else(
+            || {
+                self.layouts[mode]
+                    .center
+                    .map(|v| if v < 0.5 { 0.0 } else { 1.0 })
+            },
+            |origins| origins[mode],
+        )
+    }
+    /// Store a displayed, unmirrored center by inverting the profile's size/position scale.
+    pub fn set_scaled_center(&mut self, mode: usize, center: [f32; 2], scale: f32) {
+        let mut origins = self
+            .scale_origins
+            .unwrap_or_else(|| std::array::from_fn(|m| self.scale_origin(m)));
+        for axis in 0..2 {
+            let mut original = origins[mode][axis] + (center[axis] - origins[mode][axis]) / scale;
+            if !(0.0..=1.0).contains(&original) {
+                origins[mode][axis] = if center[axis] < 0.5 { 0.0 } else { 1.0 };
+                original = origins[mode][axis] + (center[axis] - origins[mode][axis]) / scale;
+            }
+            self.layouts[mode].center[axis] = original.clamp(0.0, 1.0);
+        }
+        self.scale_origins = Some(origins);
     }
     pub fn valid_token(token: &str) -> bool {
         token == "key.keyboard.unknown"
@@ -115,6 +153,17 @@ impl CustomButton {
                 out.push(t.clone());
             }
         }
+        if !self.chat_message.trim().is_empty() {
+            out.push(format!("chat:{}", self.chat_message.trim()));
+        }
+        if !self.toggle_targets.is_empty() {
+            let targets = self
+                .toggle_targets
+                .iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>();
+            out.push(format!("buttons.toggle:{}", targets.join(",")));
+        }
         out
     }
     pub fn label(&self) -> String {
@@ -131,6 +180,12 @@ impl CustomButton {
 }
 
 pub fn friendly_token_name(token: &str) -> String {
+    if token.starts_with("chat:") {
+        return crate::lang::get("starling.controls.quick_message");
+    }
+    if token.starts_with("buttons.toggle:") {
+        return crate::lang::get("starling.controls.toggle_targets");
+    }
     match token {
         "" | "key.keyboard.unknown" => "Unassigned".into(),
         "key.mouse.left" => "LMB (Attack)".into(),
@@ -276,7 +331,15 @@ impl TouchControls {
         let Some(btn) = self.settings.custom_buttons.get(index) else {
             return Placement::new(0.5, 0.5, 0.105);
         };
-        let mut p = btn.layouts[self.settings.mode.index()];
+        let mode = self.settings.mode.index();
+        let mut p = btn.layouts[mode];
+        if self.settings.control_style == ControlStyle::GoyControl {
+            let origin = btn.scale_origin(mode);
+            for axis in 0..2 {
+                p.center[axis] =
+                    origin[axis] + (p.center[axis] - origin[axis]) * self.settings.button_scale;
+            }
+        }
         if self.settings.left_handed {
             p.center[0] = 1.0 - p.center[0];
         }
@@ -294,6 +357,9 @@ impl TouchControls {
         if self.editor.is_some() {
             return true;
         }
+        if self.hidden_custom.contains(&index) {
+            return false;
+        }
         if self.settings.custom_buttons[index].key == "mouse.virtual.toggle"
             && (!self.settings.virtual_mouse_enabled
                 || in_menu && self.settings.control_style == super::ControlStyle::Mcpe)
@@ -304,6 +370,44 @@ impl TouchControls {
             p.visible_in_menu
         } else {
             p.visible_in_game
+        }
+    }
+    /// Release the outgoing layout and restore transient visibility for its replacement.
+    pub fn reset_layout_state(&mut self) {
+        self.clear();
+        self.hidden_custom.clear();
+    }
+    /// Toggle a group for this session, releasing keys owned by buttons being hidden.
+    /// The editor always shows the saved layout; opening it restores transient groups.
+    pub fn toggle_custom_group(&mut self, targets: &[usize]) {
+        let targets: Vec<_> = targets
+            .iter()
+            .copied()
+            .filter(|&i| i < self.settings.custom_buttons.len())
+            .collect();
+        let hide = targets.iter().any(|i| !self.hidden_custom.contains(i));
+        for index in targets {
+            if !hide {
+                self.hidden_custom.remove(&index);
+                continue;
+            }
+            self.hidden_custom.insert(index);
+            let tokens = self.settings.custom_buttons[index].active_tokens();
+            if let Some(key) = tokens.first() {
+                let fingers: Vec<_> = self
+                    .custom_fingers
+                    .iter()
+                    .filter_map(|(&id, token)| (token == key).then_some(id))
+                    .collect();
+                for id in fingers {
+                    self.custom_fingers.remove(&id);
+                    self.fingers.insert(id, (Role::Ignore, [0.0; 2]));
+                }
+                for token in &tokens {
+                    self.latched_custom.remove(token);
+                }
+                self.release_custom_key(key.clone());
+            }
         }
     }
     pub fn custom_at(&self, point: [f32; 2]) -> Option<usize> {
@@ -403,7 +507,8 @@ impl TouchControls {
             let extras: Vec<String> = active.into_iter().skip(1).collect();
             let placement = self.custom_placement(index);
             self.clicked = true;
-            if placement.toggleable && key != "mouse.virtual.toggle" {
+            let shortcut = !btn.chat_message.trim().is_empty() || !btn.toggle_targets.is_empty();
+            if placement.toggleable && key != "mouse.virtual.toggle" && !shortcut {
                 let now_on = !self.latched_custom.remove(&key);
                 if now_on {
                     self.latched_custom.insert(key.clone());
@@ -461,15 +566,11 @@ impl TouchControls {
         }
         let mut extra_tokens = Vec::new();
         for btn in &self.settings.custom_buttons {
-            if btn.key == key {
-                for extra in [&btn.second_key, &btn.third_key] {
-                    if !extra.is_empty()
-                        && CustomButton::valid_token(extra)
-                        && extra != "key.keyboard.unknown"
-                        && !self.latched_custom.contains(extra)
-                        && !extra_tokens.contains(extra)
-                    {
-                        extra_tokens.push(extra.clone());
+            let active = btn.active_tokens();
+            if active.first() == Some(&key) {
+                for extra in active.into_iter().skip(1) {
+                    if !self.latched_custom.contains(&extra) && !extra_tokens.contains(&extra) {
+                        extra_tokens.push(extra);
                     }
                 }
             }
@@ -581,6 +682,90 @@ impl TouchControls {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shortcut_only_buttons_emit_once_per_press_and_groups_release_hidden_keys() {
+        let mut controls = TouchControls::default();
+        controls.viewport(2048, 1024);
+        let mut shortcut = CustomButton::new("key.keyboard.unknown".into(), 0);
+        shortcut.chat_message = "/buymenu".into();
+        shortcut.toggle_targets = vec![1];
+        controls.settings.custom_buttons =
+            vec![shortcut, CustomButton::new("key.keyboard.w".into(), 1)];
+        let point = controls.custom_placement(0).center;
+        controls.update(1, point, true, false);
+        assert_eq!(
+            controls.key_events(),
+            vec![
+                ("chat:/buymenu".into(), true),
+                ("buttons.toggle:1".into(), true)
+            ]
+        );
+        controls.update(1, point, false, true);
+        assert!(controls.key_events().iter().all(|(_, down)| !down));
+        controls.update(1, point, true, false);
+        assert_eq!(
+            controls
+                .key_events()
+                .iter()
+                .filter(|(_, down)| *down)
+                .count(),
+            2
+        );
+        controls.update(1, point, false, true);
+        controls.key_events();
+        let target = controls.custom_placement(1).center;
+        controls.update(2, target, true, false);
+        assert_eq!(controls.key_events(), vec![("key.keyboard.w".into(), true)]);
+        controls.toggle_custom_group(&[1]);
+        assert!(!controls.custom_visible_for_state(1, false));
+        assert!(
+            !controls
+                .held_custom_tokens()
+                .any(|token| token == "key.keyboard.w")
+        );
+        assert!(
+            controls
+                .key_events()
+                .contains(&("key.keyboard.w".into(), false))
+        );
+        assert!(controls.custom_at(target).is_none());
+        controls.toggle_custom_group(&[1]);
+        assert!(controls.custom_visible_for_state(1, false));
+        controls.update(2, target, false, true);
+        assert!(!controls.key_events().iter().any(|(_, down)| *down));
+    }
+
+    #[test]
+    fn imported_button_scale_moves_neighbors_and_preserves_their_gap() {
+        let mut controls = TouchControls::default();
+        controls.viewport(2048, 1024);
+        controls.settings.control_style = ControlStyle::GoyControl;
+        for (index, x) in [0.125, 0.1875].into_iter().enumerate() {
+            let mut button = CustomButton::new("key.keyboard.w".into(), index);
+            button.layouts = [Placement::new(x, 0.75, 0.09375); 3];
+            controls.settings.custom_buttons.push(button);
+        }
+        let first = controls.custom_placement(0).rect(controls.aspect());
+        let second = controls.custom_placement(1).rect(controls.aspect());
+        let gap = second[0] - first[0] - first[2];
+        controls.settings.button_scale = 2.0;
+        let resized_first = controls.custom_placement(0).rect(controls.aspect());
+        let resized_second = controls.custom_placement(1).rect(controls.aspect());
+        assert_eq!(
+            resized_second[0] - resized_first[0] - resized_first[2],
+            gap * 2.0
+        );
+        assert_ne!(resized_first[0], first[0]);
+        assert_eq!(
+            controls.custom_at(controls.custom_placement(1).center),
+            Some(1)
+        );
+        controls.settings.custom_buttons[0].set_scaled_center(0, [0.625, 0.5], 2.0);
+        assert_eq!(controls.custom_placement(0).center, [0.625, 0.5]);
+        controls.settings.custom_buttons[0].set_scaled_center(0, [0.75, 0.5], 2.0);
+        assert_eq!(controls.custom_placement(0).center, [0.75, 0.5]);
+    }
+
     use super::*;
     #[test]
     fn inventory_modifier_and_mouse_hold_independently_and_cancel_cleanly() {

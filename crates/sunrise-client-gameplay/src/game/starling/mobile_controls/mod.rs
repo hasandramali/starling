@@ -27,6 +27,8 @@ pub(super) struct MobileControls {
     pub touch_shield: bool,
     pub touch_aim: Option<[f32; 2]>,
     pub loaded: bool,
+    /// Menu translation in GUI pixels while the virtual cursor approaches the IME.
+    pub keyboard_pan: f32,
     frame_at: Option<Instant>,
     was_in_menu: Option<bool>,
     /// The options changed the touch settings since they were last written (`mobile_options_apply`).
@@ -265,10 +267,7 @@ impl crate::game::ClientGame<'_> {
             sunrise_client::android_control_theme::set_android_dpi(w.scale_factor() as f32);
         }
         self.client.mobile.controls.settings = self.client.settings.touch.clone();
-        self.client.settings.touch.virtual_mouse_hidden = true;
-        self.client.mobile.controls.settings.virtual_mouse_hidden = true;
-        self.client.mobile.ui.menu_direct_pointer = true;
-        self.client.mobile.ui.goy_in_game_mouse = false;
+        self.client.mobile.ui.menu_direct_pointer = self.client.settings.touch.virtual_mouse_hidden;
         self.client
             .mobile
             .ui
@@ -717,7 +716,7 @@ impl crate::game::ClientGame<'_> {
                 (self.client.cursor.1 + delta[1] * b.height * speed).clamp(0., b.height),
             );
         }
-        if turn != [0., 0.] {
+        if turn != [0., 0.] && !self.client.mobile.ui.virtual_mouse {
             self.client.tutorial.mouse(turn[0] as f64, turn[1] as f64);
             self.turn_player(lp, turn[0] as f64 / 0.15, turn[1] as f64 / 0.15);
         }
@@ -749,66 +748,34 @@ impl crate::game::ClientGame<'_> {
     }
 
     fn android_label_typing(&mut self, out: &Output) -> bool {
-        let controls = &mut self.client.mobile.controls;
-        let Some(ed) = controls.editor.as_mut() else {
-            return false;
-        };
-        if !ed.editing_label {
-            return false;
-        }
-        let Some(idx) = ed.selected_custom else {
-            ed.editing_label = false;
-            return false;
-        };
-        if ed.key_picker {
-            ed.editing_label = false;
+        if !sunrise_client::android_control_ui::apply_custom_button_output(
+            &mut self.client.mobile.controls,
+            out,
+        ) {
             return false;
         }
-        let Some(btn) = controls.settings.custom_buttons.get_mut(idx) else {
-            ed.editing_label = false;
-            return false;
-        };
-        let mut done = false;
-        match out {
-            Output::Text(t) => {
-                for ch in t.chars() {
-                    let ok = ch.is_alphanumeric() || ch.is_ascii_graphic() || ch == ' ';
-                    if ok && btn.custom_label.chars().count() < 12 {
-                        btn.custom_label.push(ch);
-                    }
-                }
-            }
-            Output::Backspace | Output::Key(KeyCode::Backspace) => {
-                btn.custom_label.pop();
-            }
-            Output::Enter | Output::Close | Output::Key(KeyCode::Enter | KeyCode::Escape) => {
-                done = true;
-            }
-            _ => {}
-        }
-        if done {
-            ed.editing_label = false;
-            let _ = controls.settings.save();
+        if sunrise_client::android_control_ui::output_dismisses(out) {
+            let _ = self.client.mobile.controls.settings.save();
+            mobile_platform::hide();
         }
         true
     }
-    fn android_show_keyboard(&mut self, lp: &mut crate::game::ClientTurn) {
-        if self
-            .client
-            .mobile
-            .controls
-            .editor
-            .as_ref()
-            .is_some_and(|e| e.editing_label)
+    fn android_toggle_keyboard(&mut self, lp: &mut crate::game::ClientTurn) {
+        if mobile_platform::active() || self.client.touch.wanted || crate::android::ime_height() > 0
         {
-            let empty = String::new();
-            mobile_platform::show(&empty);
-        } else if let Some(ed) = &self.client.mobile.controls.editor {
-            mobile_platform::show(if ed.editing_save_desc {
-                &ed.save_desc_input
-            } else {
-                &ed.save_name_input
-            });
+            mobile_platform::hide();
+            self.client.touch.wanted = false;
+            self.android_keyboard(lp, false);
+        } else {
+            self.android_show_keyboard(lp);
+        }
+    }
+    fn android_show_keyboard(&mut self, lp: &mut crate::game::ClientTurn) {
+        if self.client.mobile.controls.editor.is_some() {
+            let text = sunrise_client::android_control_ui::editor_keyboard_text(
+                &self.client.mobile.controls,
+            );
+            mobile_platform::show(&text);
         } else if let Some(dlg) = &self.client.mobile.ui.preset_dialog {
             mobile_platform::show(if dlg.editing_desc {
                 &dlg.desc_input
@@ -1015,6 +982,26 @@ impl crate::game::ClientGame<'_> {
         name: &str,
         down: bool,
     ) {
+        if let Some(message) = name.strip_prefix("chat:") {
+            if down && self.client.title.0.is_none() && lp.common.pl.player.is_some() {
+                self.handle_chat_input(lp, message);
+            }
+            return;
+        }
+        if let Some(targets) = name.strip_prefix("buttons.toggle:") {
+            if down {
+                let targets: Vec<usize> =
+                    targets.split(',').filter_map(|t| t.parse().ok()).collect();
+                self.client.mobile.controls.toggle_custom_group(&targets);
+            }
+            return;
+        }
+        if name == "mouse.keyboard" {
+            if down {
+                self.android_toggle_keyboard(lp);
+            }
+            return;
+        }
         self.client.last_input = Instant::now();
         self.client.pad.in_use = true;
         if down && !self.pad_in_menu() && !self.client.captured && self.client.focused {
@@ -1160,17 +1147,11 @@ impl crate::game::ClientGame<'_> {
                 if !self.client.mobile.controls.settings.virtual_mouse_enabled {
                     return;
                 }
-                if self.pad_in_menu() {
-                    self.client.mobile.controls.settings.virtual_mouse_hidden ^= true;
-                    self.client.mobile.ui.menu_direct_pointer =
-                        self.client.mobile.controls.settings.virtual_mouse_hidden;
-                    self.client.settings.touch = self.client.mobile.controls.settings.clone();
-                    let _ = self.client.mobile.controls.settings.save();
-                } else {
-                    self.client.mobile.ui.goy_in_game_mouse ^= true;
-                    self.client.mobile.ui.menu_direct_pointer =
-                        !self.client.mobile.ui.goy_in_game_mouse;
-                }
+                self.client.mobile.controls.settings.virtual_mouse_hidden ^= true;
+                self.client.mobile.ui.menu_direct_pointer =
+                    self.client.mobile.controls.settings.virtual_mouse_hidden;
+                self.client.settings.touch = self.client.mobile.controls.settings.clone();
+                let _ = self.client.mobile.controls.settings.save();
                 self.android_sync_pointer(lp);
                 self.android_touch_haptic(14);
             }
@@ -1402,9 +1383,8 @@ impl crate::game::ClientGame<'_> {
         self.mobile_init(lp);
         let home = std::path::Path::new(".");
         self.android_release_touch_keys(lp, true);
-        self.client.mobile.controls.clear();
+        self.client.mobile.controls.reset_layout_state();
         if self.client.mobile.controls.settings.control_style != ControlStyle::GoyControl {
-            self.client.mobile.ui.goy_in_game_mouse = false;
             self.client
                 .mobile
                 .controls
@@ -1445,6 +1425,25 @@ impl crate::game::ClientGame<'_> {
         );
         if self.client.mobile.ui.virtual_mouse != want {
             self.android_set_virtual_mouse(lp, want);
+        }
+        self.client.mobile.keyboard_pan = 0.0;
+        if want
+            && in_menu
+            && self.client.screen != Screen::Chat
+            && let Some(frame) = self.renderer_full_gui_frame()
+        {
+            let batch = sunrise_client::hud::HudBatch::for_frame(&frame);
+            let keyboard = crate::android::ime_height() as f32 / batch.scale;
+            if keyboard > 0.0 {
+                let top = self.client.chat_ui.interface_origin[1];
+                // Leave room for the pointer tip above the keyboard; logical cursor coordinates
+                // stay unchanged, so clicking still reaches the item drawn under that tip.
+                self.client.mobile.keyboard_pan = sunrise_client::android_control_ui::keyboard_pan(
+                    self.client.cursor.1 + top,
+                    batch.height,
+                    keyboard,
+                );
+            }
         }
     }
 
@@ -1697,6 +1696,18 @@ impl crate::game::ClientGame<'_> {
                 self.client.audio.0.play_button_click();
                 self.android_touch_haptic(12);
             }
+            if matches!(
+                &menu_act,
+                InGameMenuAction::SetControlStyle(_)
+                    | InGameMenuAction::SelectPreset(_)
+                    | InGameMenuAction::DeletePreset(_)
+                    | InGameMenuAction::CopyPreset { .. }
+                    | InGameMenuAction::ApplyPreset(_)
+                    | InGameMenuAction::LoadSavedProfile(_)
+            ) {
+                self.android_release_touch_keys(lp, true);
+                self.client.mobile.controls.reset_layout_state();
+            }
             match menu_act {
                 InGameMenuAction::Close => {}
                 InGameMenuAction::OpenControlEditor => {
@@ -1704,9 +1715,6 @@ impl crate::game::ClientGame<'_> {
                     self.android_sync_pointer(lp);
                 }
                 InGameMenuAction::SetControlStyle(style) => {
-                    self.android_release_touch_keys(lp, true);
-                    self.client.mobile.ui.goy_in_game_mouse = false;
-                    self.client.mobile.controls.clear();
                     self.client
                         .mobile
                         .controls
@@ -1842,6 +1850,11 @@ impl crate::game::ClientGame<'_> {
                     self.client.mobile.controls.settings.attack_button_look ^= true;
                     self.client.mobile.controls.settings.save()?;
                 }
+                InGameMenuAction::ToggleManualButtons => {
+                    self.client.mobile.controls.clear();
+                    self.client.mobile.controls.settings.manual_buttons ^= true;
+                    self.client.mobile.controls.settings.save()?;
+                }
                 InGameMenuAction::ToggleSplitTouch => {
                     self.client.mobile.controls.settings.toggle_split_touch();
                     let _ = self.client.mobile.controls.settings.save();
@@ -1919,9 +1932,8 @@ impl crate::game::ClientGame<'_> {
                     let next = !self.client.mobile.controls.settings.virtual_mouse_enabled;
                     self.client.mobile.controls.settings.virtual_mouse_enabled = next;
                     self.client.mobile.ui.pointer_off = !next;
-                    self.client.mobile.ui.menu_direct_pointer = true;
-                    self.client.mobile.controls.settings.virtual_mouse_hidden = true;
-                    self.client.mobile.ui.goy_in_game_mouse = false;
+                    self.client.mobile.ui.menu_direct_pointer = !next;
+                    self.client.mobile.controls.settings.virtual_mouse_hidden = !next;
                     let _ = self.client.mobile.controls.settings.save();
                     self.android_sync_pointer(lp);
                 }
@@ -1998,7 +2010,7 @@ impl crate::game::ClientGame<'_> {
                     }
                 }
                 InGameMenuAction::OpenKeyboard => {
-                    self.android_show_keyboard(lp);
+                    self.android_toggle_keyboard(lp);
                 }
                 InGameMenuAction::ForceKill => {
                     let _ = self.client.mobile.controls.settings.save();
@@ -2170,13 +2182,7 @@ impl crate::game::ClientGame<'_> {
                     Action::More => {
                         self.client.mobile.ui.expanded = !self.client.mobile.ui.expanded
                     }
-                    Action::Keyboard => {
-                        if mobile_platform::active() {
-                            mobile_platform::hide();
-                        } else {
-                            self.android_show_keyboard(lp);
-                        }
-                    }
+                    Action::Keyboard => self.android_toggle_keyboard(lp),
                     Action::Key(key) => {
                         if key == KeyCode::Escape {
                             mobile_platform::hide();
@@ -2480,6 +2486,7 @@ impl crate::game::ClientGame<'_> {
             !self.client.mobile.ui.mouse_held(),
         );
         self.client.cursor = (position[0], position[1]);
+        self.android_sync_pointer(lp);
         self.handle_window_event(
             lp,
             events,

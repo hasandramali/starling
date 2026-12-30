@@ -22,6 +22,16 @@ pub struct PresetDialogState {
     pub editing_desc: bool,
 }
 
+/// Upward menu translation that keeps a logical cursor above the IME without changing its hit.
+/// Zero restores the original view as soon as the keyboard disappears.
+pub fn keyboard_pan(cursor_y: f32, height: f32, keyboard: f32) -> f32 {
+    if keyboard <= 0.0 || !cursor_y.is_finite() || height <= 0.0 {
+        return 0.0;
+    }
+    let keyboard = keyboard.min(height);
+    (cursor_y + 24.0 - (height - keyboard)).clamp(0.0, keyboard)
+}
+
 pub struct TouchUi {
     /// GUI-space offset below the title screen account button; zero in game.
     pub utility_offset_y: f32,
@@ -71,8 +81,6 @@ pub struct TouchUi {
     pub cursor_initialized: bool,
     /// Last observed playable viewport `(width, height)` in GUI coordinates for proportional resize handling.
     pub last_viewport: Option<(f32, f32)>,
-    /// Manual in-game virtual pointer override when toggled via GoyControl's `mouse.virtual.toggle` button.
-    pub goy_in_game_mouse: bool,
     pub open_anim: Cell<f32>,
     pub tab_anim: Cell<f32>,
     pub last_anim_tick: Cell<Option<Instant>>,
@@ -135,11 +143,10 @@ impl Default for TouchUi {
             virtual_mouse: false,
             virtual_mouse_available: false,
             keyboard_button: false,
-            menu_direct_pointer: true,
+            menu_direct_pointer: false,
             pointer_off: false,
             cursor_initialized: false,
             last_viewport: None,
-            goy_in_game_mouse: false,
             open_anim: Cell::new(0.0),
             tab_anim: Cell::new(1.0),
             last_anim_tick: Cell::new(None),
@@ -190,6 +197,7 @@ pub enum InGameMenuAction {
     CycleMovementMode,
     CycleJoystickArea,
     ToggleSplitTouch,
+    ToggleManualButtons,
     ToggleAnalogMovement,
     ToggleInteractionLook,
     ToggleInvertY,
@@ -287,6 +295,79 @@ pub fn output_dismisses(out: &Output) -> bool {
         out,
         Output::Enter | Output::Close | Output::Key(KeyCode::Enter | KeyCode::Escape)
     )
+}
+
+/// The field that should seed the editor's Android text mirror.
+pub fn editor_keyboard_text(controls: &crate::android_controls::TouchControls) -> String {
+    let Some(editor) = controls.editor.as_ref() else {
+        return String::new();
+    };
+    if editor.editing_message || editor.editing_label {
+        return editor
+            .selected_custom
+            .and_then(|i| controls.settings.custom_buttons.get(i))
+            .map(|button| {
+                if editor.editing_message {
+                    button.chat_message.clone()
+                } else {
+                    button.custom_label.clone()
+                }
+            })
+            .unwrap_or_default();
+    }
+    if editor.editing_save_desc {
+        editor.save_desc_input.clone()
+    } else {
+        editor.save_name_input.clone()
+    }
+}
+
+/// Edit the selected button's label or shortcut message without requiring a key binding.
+pub fn apply_custom_button_output(
+    controls: &mut crate::android_controls::TouchControls,
+    out: &Output,
+) -> bool {
+    let Some(editor) = controls.editor.as_mut() else {
+        return false;
+    };
+    if !editor.editing_label && !editor.editing_message {
+        return false;
+    }
+    let Some(button) = editor
+        .selected_custom
+        .and_then(|i| controls.settings.custom_buttons.get_mut(i))
+    else {
+        editor.editing_label = false;
+        editor.editing_message = false;
+        return false;
+    };
+    let message = editor.editing_message;
+    let field = if message {
+        &mut button.chat_message
+    } else {
+        &mut button.custom_label
+    };
+    match out {
+        Output::Text(text) => {
+            for ch in text.chars() {
+                if !ch.is_control()
+                    && field.encode_utf16().count() + ch.len_utf16()
+                        <= if message { 256 } else { 12 }
+                {
+                    field.push(ch);
+                }
+            }
+        }
+        Output::Backspace | Output::Key(KeyCode::Backspace) => {
+            field.pop();
+        }
+        _ => {}
+    }
+    if output_dismisses(out) {
+        editor.editing_label = false;
+        editor.editing_message = false;
+    }
+    true
 }
 
 /// Applies an on-screen or hardware keyboard `Output` event to an active Control Editor
@@ -567,24 +648,20 @@ impl TouchUi {
         false
     }
 
-    /// Computes whether the virtual mouse pointer should be visible for the current state:
-    /// - If `controls.editor.is_some()`, always returns false (never show cursor over Control Editor).
-    /// - If `settings.virtual_mouse_enabled` is false, always returns false.
-    /// - When the Floating Menu is open, returns true.
-    /// - In MCPE mode: hidden when MCPE gameplay controls are visible; automatically visible
-    ///   when MCPE controls are hidden (menus, inventory, HUD hidden, or all controls hidden).
-    /// - In GoyControl mode: visible in menus or when toggled on in-game via `mouse.virtual.toggle`.
+    /// The saved Mouse preference applies across screen transitions and capture changes.
+    /// Editors and modal touch tools temporarily hide the pointer without changing it.
     pub fn compute_virtual_mouse_visibility(
         &mut self,
         controls: &crate::android_controls::TouchControls,
         in_menu: bool,
         _hide_gui: bool,
         _touch_active: bool,
-        _captured: bool,
+        captured: bool,
     ) -> bool {
         self.pointer_off = !controls.settings.virtual_mouse_enabled;
         self.virtual_mouse_available = controls.settings.virtual_mouse_enabled;
         self.keyboard_button = controls.settings.keyboard_button;
+        self.menu_direct_pointer = controls.settings.virtual_mouse_hidden;
         if controls.editor.is_some() {
             return false;
         }
@@ -596,7 +673,6 @@ impl TouchUi {
             return false;
         }
         if !controls.settings.virtual_mouse_enabled {
-            self.goy_in_game_mouse = false;
             return false;
         }
         // The Mouse button is an explicit hide override, including after
@@ -607,9 +683,9 @@ impl TouchUi {
         if in_menu {
             return true;
         }
-        // Gameplay requires an explicit press too. Losing capture or hiding the HUD
-        // must never resurrect a menu cursor.
-        self.goy_in_game_mouse
+        // Loading releases capture before a playable body exists; keep the pointer there too.
+        // A captured world always consumes swipes as camera movement.
+        !captured
     }
 
     /// Captures a physical or soft-keyboard `KeyCode` when the `Send Custom Input` picker modal is open.
@@ -2702,6 +2778,9 @@ impl TouchUi {
                     return Some(InGameMenuAction::ToggleInvertY);
                 }
 
+                if inside([cx, body_y + 422., cw, 46.]) {
+                    return Some(InGameMenuAction::ToggleManualButtons);
+                }
                 if inside([cx, body_y + 368., cw, 46.]) {
                     return Some(InGameMenuAction::ToggleAnalogMovement);
                 }
@@ -3083,7 +3162,7 @@ impl TouchUi {
         let tab_slide = (1.0 - tab_ease) * 14.0;
         let content_height = match self.hub_tab {
             0 => 502.0,
-            1 => 430.0,
+            1 => 484.0,
             2 => 470.0,
             3 => 350.0,
             _ => 340.0,
@@ -3550,6 +3629,14 @@ impl TouchUi {
                     &crate::lang::get("starling.controls.analog"),
                     &crate::lang::get("starling.controls.analog_hint"),
                     Some(settings.analog_movement),
+                    None,
+                );
+                draw_toggle_row(
+                    &mut ui,
+                    body_y + 422.,
+                    &crate::lang::get("starling.controls.manual_buttons"),
+                    &crate::lang::get("starling.controls.manual_buttons_hint"),
+                    Some(settings.manual_buttons),
                     None,
                 );
             }
@@ -5294,18 +5381,23 @@ pub fn draw_hud_editor(
 
         // Top 3-Segment Pill Bar synchronized with the Left Navigation Rail
         let tab_y = dy + 46.0;
-        let tab_w = (ww - 8.0) / 3.0;
+        let tab_count = if ed.selected_custom.is_some() { 4 } else { 3 };
+        let tab_w = (ww - 8.0) / tab_count as f32;
         ui.rounded(wx, tab_y - 2.0, ww, 28.0, 14.0, st_inner);
         ui.border(wx, tab_y - 2.0, ww, 28.0, 14.0, st_border);
-        let tab_labels = if is_joystick {
-            ["1. Stick & Style", "2. Analog Base", "3. Zone & Visibility"]
+        let shortcut_label = crate::lang::get("starling.controls.shortcuts");
+        let mut tab_labels = if is_joystick {
+            vec!["1. Stick & Style", "2. Analog Base", "3. Zone & Visibility"]
         } else {
-            [
+            vec![
                 "1. Style & Colors",
                 "2. Shape & Stroke",
                 "3. Events & Behavior",
             ]
         };
+        if ed.selected_custom.is_some() {
+            tab_labels.push(shortcut_label.as_str());
+        }
         for (ti, t_lbl) in tab_labels.into_iter().enumerate() {
             let tx = wx + 2.0 + ti as f32 * (tab_w + 2.0);
             let on = ed.props_tab == ti;
@@ -5336,6 +5428,110 @@ pub fn draw_hud_editor(
             let cw3 = (cards_area_w - 16.0) / 3.0;
 
             match ed.props_tab {
+                3 => {
+                    if let Some(index) = ed.selected_custom
+                        && let Some(button) = tc.settings.custom_buttons.get(index)
+                    {
+                        let message_rect = [wx + 12.0, body_y, ww - 24.0, 40.0];
+                        ui.rounded(
+                            message_rect[0],
+                            message_rect[1],
+                            message_rect[2],
+                            40.0,
+                            8.0,
+                            st_card,
+                        );
+                        ui.border(
+                            message_rect[0],
+                            message_rect[1],
+                            message_rect[2],
+                            40.0,
+                            8.0,
+                            if ed.editing_message {
+                                st_cyan
+                            } else {
+                                st_border
+                            },
+                        );
+                        ui.text(
+                            Face::SemiBold,
+                            9.0,
+                            wx + 20.0,
+                            body_y + 3.0,
+                            st_muted,
+                            &crate::lang::get("starling.controls.quick_message"),
+                        );
+                        ui.centered_fit(
+                            Face::Mono,
+                            10.0,
+                            [wx + 20.0, body_y + 18.0, ww - 40.0, 20.0],
+                            st_text,
+                            if button.chat_message.is_empty() {
+                                &crate::lang::get("starling.controls.message_hint")
+                            } else {
+                                &button.chat_message
+                            },
+                        );
+                        ui.text(
+                            Face::SemiBold,
+                            9.0,
+                            wx + 12.0,
+                            body_y + 46.0,
+                            st_muted,
+                            &crate::lang::get("starling.controls.toggle_targets"),
+                        );
+                        let rows = ((box_h - 120.0) / 24.0).max(1.0) as usize;
+                        let page_size = rows * 2;
+                        let page = ed
+                            .shortcut_page
+                            .min(tc.settings.custom_buttons.len().saturating_sub(1) / page_size);
+                        let cell_w = (ww - 28.0) / 2.0;
+                        for (slot, (target, candidate)) in tc
+                            .settings
+                            .custom_buttons
+                            .iter()
+                            .enumerate()
+                            .skip(page * page_size)
+                            .take(page_size)
+                            .enumerate()
+                        {
+                            let rx = wx + 12.0 + (slot % 2) as f32 * (cell_w + 4.0);
+                            let ry = body_y + 68.0 + (slot / 2) as f32 * 24.0;
+                            if target != index {
+                                ui.m3_checkbox(
+                                    rx + 3.0,
+                                    ry + 2.0,
+                                    18.0,
+                                    button.toggle_targets.contains(&target),
+                                    "",
+                                );
+                                ui.centered_fit(
+                                    Face::SemiBold,
+                                    9.0,
+                                    [rx + 26.0, ry, cell_w - 28.0, 22.0],
+                                    st_text,
+                                    &format!("{}: {}", target + 1, candidate.label()),
+                                );
+                            }
+                        }
+                        let footer_y = box_y + box_h - 32.0;
+                        for (column, key) in
+                            ["starling.controls.previous", "starling.controls.next"]
+                                .into_iter()
+                                .enumerate()
+                        {
+                            let rx = wx + 12.0 + column as f32 * (cell_w + 4.0);
+                            ui.rounded(rx, footer_y, cell_w, 26.0, 8.0, st_card);
+                            ui.centered_fit(
+                                Face::SemiBold,
+                                10.0,
+                                [rx, footer_y, cell_w, 26.0],
+                                st_text,
+                                &crate::lang::get(key),
+                            );
+                        }
+                    }
+                }
                 0 => {
                     // Section Header + Right Style Selector Pill
                     ui.text(
@@ -7064,12 +7260,20 @@ pub fn touch_hud_editor(
                         let mode_idx = tc.settings.mode.index();
                         if let Some(idx) = ed.selected_custom {
                             if let Some(btn) = tc.settings.custom_buttons.get_mut(idx) {
-                                let pl = &mut btn.layouts[mode_idx];
-                                let [_, _, rw, rh] = pl.rect(aspect);
-                                pl.center = [
-                                    center[0].clamp(rw * 0.5, (1.0 - rw * 0.5).max(rw * 0.5)),
-                                    center[1].clamp(rh * 0.5, (1.0 - rh * 0.5).max(rh * 0.5)),
-                                ];
+                                if tc.settings.control_style == ControlStyle::GoyControl {
+                                    btn.set_scaled_center(
+                                        mode_idx,
+                                        center,
+                                        tc.settings.button_scale,
+                                    );
+                                } else {
+                                    let pl = &mut btn.layouts[mode_idx];
+                                    let [_, _, rw, rh] = pl.rect(aspect);
+                                    pl.center = [
+                                        center[0].clamp(rw * 0.5, (1.0 - rw * 0.5).max(rw * 0.5)),
+                                        center[1].clamp(rh * 0.5, (1.0 - rh * 0.5).max(rh * 0.5)),
+                                    ];
+                                }
                             }
                         } else if let Some(c) = ed.selected {
                             let slot = tc.settings.slot(c);
@@ -7430,7 +7634,16 @@ pub fn touch_hud_editor(
                 let mode_idx = tc.settings.mode.index();
                 if let Some(idx) = ed.selected_custom {
                     if let Some(btn) = tc.settings.custom_buttons.get_mut(idx) {
-                        btn.layouts[mode_idx].center[0] = 0.5;
+                        if tc.settings.control_style == ControlStyle::GoyControl {
+                            let mut center = btn.layouts[mode_idx].center;
+                            let origin = btn.scale_origin(mode_idx);
+                            center[0] = 0.5;
+                            center[1] =
+                                origin[1] + (center[1] - origin[1]) * tc.settings.button_scale;
+                            btn.set_scaled_center(mode_idx, center, tc.settings.button_scale);
+                        } else {
+                            btn.layouts[mode_idx].center[0] = 0.5;
+                        }
                     }
                 } else if let Some(c) = ed.selected {
                     let slot = tc.settings.slot(c);
@@ -7446,11 +7659,14 @@ pub fn touch_hud_editor(
             let wx = dx + 14.0;
             let ww = dw - 28.0;
             let tab_y = dy + 46.0;
-            let tab_w = (ww - 8.0) / 3.0;
-            for ti in 0..3 {
+            let tab_count = if ed.selected_custom.is_some() { 4 } else { 3 };
+            let tab_w = (ww - 8.0) / tab_count as f32;
+            for ti in 0..tab_count {
                 let tx = wx + 2.0 + ti as f32 * (tab_w + 2.0);
                 if inside([tx, tab_y - 2.0, tab_w, 28.0]) {
                     ed.props_tab = ti;
+                    ed.editing_message = false;
+                    ed.editing_label = false;
                     tc.clicked = true;
                     return false;
                 }
@@ -7700,6 +7916,53 @@ pub fn touch_hud_editor(
                 };
 
             match ed.props_tab {
+                3 => {
+                    if let Some(index) = ed.selected_custom {
+                        if inside([wx + 12.0, body_y, ww - 24.0, 40.0]) {
+                            push_undo_snapshot(&mut ed, &tc.settings);
+                            ed.editing_message = true;
+                            ed.editing_label = false;
+                            ed.keyboard_request = true;
+                            tc.clicked = true;
+                            return false;
+                        }
+                        let rows = ((box_h - 120.0) / 24.0).max(1.0) as usize;
+                        let page_size = rows * 2;
+                        let last_page =
+                            tc.settings.custom_buttons.len().saturating_sub(1) / page_size;
+                        ed.shortcut_page = ed.shortcut_page.min(last_page);
+                        let cell_w = (ww - 28.0) / 2.0;
+                        for slot in 0..page_size {
+                            let target = ed.shortcut_page * page_size + slot;
+                            let rx = wx + 12.0 + (slot % 2) as f32 * (cell_w + 4.0);
+                            let ry = body_y + 68.0 + (slot / 2) as f32 * 24.0;
+                            if target != index
+                                && target < tc.settings.custom_buttons.len()
+                                && inside([rx, ry, cell_w, 22.0])
+                            {
+                                push_undo_snapshot(&mut ed, &tc.settings);
+                                if let Some(button) = tc.settings.custom_buttons.get_mut(index) {
+                                    if button.toggle_targets.contains(&target) {
+                                        button.toggle_targets.retain(|&t| t != target);
+                                    } else {
+                                        button.toggle_targets.push(target);
+                                    }
+                                }
+                                tc.settings.save().ok();
+                                tc.clicked = true;
+                                return false;
+                            }
+                        }
+                        let footer_y = box_y + box_h - 32.0;
+                        if inside([wx + 12.0, footer_y, cell_w, 26.0]) {
+                            ed.shortcut_page = ed.shortcut_page.saturating_sub(1);
+                            tc.clicked = true;
+                        } else if inside([wx + 16.0 + cell_w, footer_y, cell_w, 26.0]) {
+                            ed.shortcut_page = (ed.shortcut_page + 1).min(last_page);
+                            tc.clicked = true;
+                        }
+                    }
+                }
                 0 => {
                     let st_pill_w = 216.0f32.min(ww * 0.46);
                     if inside([wx + ww - st_pill_w - 12.0, body_y - 2.0, st_pill_w, 24.0]) {
@@ -7938,7 +8201,8 @@ pub fn touch_hud_editor(
                                     let idx = tc.settings.custom_buttons.len();
                                     let is_goy =
                                         tc.settings.control_style == ControlStyle::GoyControl;
-                                    let mut nb = CustomButton::new("key.mouse.left".into(), idx);
+                                    let mut nb =
+                                        CustomButton::new("key.keyboard.unknown".into(), idx);
                                     nb.custom_label = format!("BTN {}", idx + 1);
                                     for m in 0..3 {
                                         nb.layouts[m].use_goy_style = is_goy;
@@ -7980,7 +8244,7 @@ pub fn touch_hud_editor(
                                 _ => {
                                     if let Some(idx) = ed.selected_custom {
                                         if idx < tc.settings.custom_buttons.len() {
-                                            tc.settings.custom_buttons.remove(idx);
+                                            tc.settings.remove_custom_button(idx);
                                         }
                                         ed.selected_custom = None;
                                         ed.selected = Some(Control::Move);
@@ -8194,7 +8458,7 @@ pub fn touch_hud_editor(
                                 push_undo_snapshot(&mut ed, &tc.settings);
                                 let idx = tc.settings.custom_buttons.len();
                                 let is_goy = tc.settings.control_style == ControlStyle::GoyControl;
-                                let mut nb = CustomButton::new("key.mouse.left".into(), idx);
+                                let mut nb = CustomButton::new("key.keyboard.unknown".into(), idx);
                                 nb.custom_label = format!("BTN {}", idx + 1);
                                 for m in 0..3 {
                                     nb.layouts[m].use_goy_style = is_goy;
@@ -8204,9 +8468,7 @@ pub fn touch_hud_editor(
                                 ed.selected = None;
                                 ed.props_open = true;
                                 ed.props_tab = 2;
-                                if !is_goy {
-                                    ed.picker_step = PickerStep::AskInputType { event_slot: 0 };
-                                }
+                                ed.picker_step = PickerStep::None;
                                 let _ = tc.settings.save();
                             }
                         }
@@ -8328,6 +8590,49 @@ pub fn touch_hud_editor(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn keyboard_pan_keeps_the_logical_cursor_visible_and_restores_the_menu() {
+        assert_eq!(keyboard_pan(120.0, 400.0, 150.0), 0.0);
+        assert_eq!(keyboard_pan(300.0, 400.0, 150.0), 74.0);
+        assert_eq!(keyboard_pan(399.0, 400.0, 150.0), 150.0);
+        assert_eq!(keyboard_pan(399.0, 400.0, 0.0), 0.0);
+    }
+
+    #[test]
+    fn shortcut_message_edits_without_a_keyboard_binding() {
+        let mut controls = crate::android_controls::TouchControls::default();
+        controls
+            .settings
+            .custom_buttons
+            .push(crate::android_controls::CustomButton::new(
+                "key.keyboard.unknown".into(),
+                0,
+            ));
+        controls.open_editor();
+        let editor = controls.editor.as_mut().unwrap();
+        editor.selected_custom = Some(0);
+        editor.editing_message = true;
+        assert!(apply_custom_button_output(
+            &mut controls,
+            &Output::Text("/buymenx".into())
+        ));
+        assert!(apply_custom_button_output(
+            &mut controls,
+            &Output::Backspace
+        ));
+        assert!(apply_custom_button_output(
+            &mut controls,
+            &Output::Text("u".into())
+        ));
+        assert_eq!(editor_keyboard_text(&controls), "/buymenu");
+        assert!(apply_custom_button_output(&mut controls, &Output::Enter));
+        assert!(!controls.editor.as_ref().unwrap().editing_message);
+        assert_eq!(
+            controls.settings.custom_buttons[0].active_tokens(),
+            ["chat:/buymenu"]
+        );
+    }
+
     #[test]
     fn keyboard_shortcut_keeps_mouse_and_back_hit_targets_separate() {
         let mut ui = TouchUi {
@@ -8650,18 +8955,17 @@ mod tests {
         assert!(ui.sync_viewport_cursor(&mut cursor, [854.0, 480.0]));
         assert_eq!(cursor, (427.0, 240.0));
 
-        // Default is OFF unless previously enabled by the user
-        assert!(!controls.settings.virtual_mouse_enabled);
-        assert!(!ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
-        controls.settings.virtual_mouse_enabled = true;
-
-        // The button enables availability; opening a menu or hiding the HUD does not activate it.
-        assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, true));
-        assert!(!ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
-        ui.menu_direct_pointer = false;
+        // Menus and loading sequences have the pointer by default; captured play hides it.
+        assert!(controls.settings.virtual_mouse_enabled);
         assert!(ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
-        assert!(!ui.compute_virtual_mouse_visibility(&controls, false, true, true, true));
-
+        assert!(ui.compute_virtual_mouse_visibility(&controls, false, false, true, false));
+        assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, true));
+        assert!(ui.compute_virtual_mouse_visibility(&controls, true, true, false, false));
+        // Explicit Mouse toggles survive all screen/capture changes.
+        controls.settings.virtual_mouse_hidden = true;
+        assert!(!ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
+        assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, false));
+        controls.settings.virtual_mouse_hidden = false;
         // Control Editor open: game cursor is ALWAYS hidden over the Control Editor
         controls.open_editor();
         assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, false));
@@ -8727,19 +9031,18 @@ mod tests {
             ui.action(427., 267., [330., 13.], true),
             Some(Action::VirtualMouse)
         ));
-        ui.menu_direct_pointer = true;
+        controls.settings.virtual_mouse_hidden = true;
         assert!(!ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
         // Returning to the world with a keypad must not resurrect the cursor.
         assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, false, true));
         assert!(!ui.compute_virtual_mouse_visibility(&controls, false, true, false, false));
         controls.settings.control_style = crate::android_controls::ControlStyle::GoyControl;
-        ui.goy_in_game_mouse = true;
         assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, false, false));
         assert!(matches!(
             ui.action(427., 267., [330., 13.], true),
             Some(Action::VirtualMouse)
         ));
-        ui.menu_direct_pointer = false;
+        controls.settings.virtual_mouse_hidden = false;
         assert!(ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
         assert!(controls.settings.virtual_mouse_enabled);
     }

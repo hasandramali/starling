@@ -45,9 +45,21 @@ impl HudArea {
         }
         for (_, blend) in &mut batch.blends[self.first_blend..] {
             use sunrise_client::hud::Blend;
-            if let Blend::Depth(rect) | Blend::DepthGlint(rect) = blend {
-                rect[0] += (x * batch.scale) as u32;
-                rect[1] += (y * batch.scale) as u32;
+            if let Blend::Depth(rect) | Blend::DepthTranslucent(rect, _) | Blend::DepthGlint(rect) =
+                blend
+            {
+                let shift_x = (x * batch.scale) as i32;
+                let shift_y = (y * batch.scale) as i32;
+                if shift_x < 0 {
+                    rect[2] = rect[2]
+                        .saturating_sub((-shift_x).saturating_sub(rect[0] as i32).max(0) as u32);
+                }
+                if shift_y < 0 {
+                    rect[3] = rect[3]
+                        .saturating_sub((-shift_y).saturating_sub(rect[1] as i32).max(0) as u32);
+                }
+                rect[0] = rect[0].saturating_add_signed(shift_x);
+                rect[1] = rect[1].saturating_add_signed(shift_y);
             }
         }
     }
@@ -81,7 +93,8 @@ impl crate::game::ClientGame<'_> {
     pub(in crate::game) fn interface_origin(&self) -> [f32; 2] {
         #[cfg(target_os = "android")]
         {
-            self.client.chat_ui.interface_origin
+            let [x, y] = self.client.chat_ui.interface_origin;
+            [x, y - self.client.mobile.keyboard_pan]
         }
         #[cfg(not(target_os = "android"))]
         {
@@ -164,7 +177,9 @@ impl crate::game::ClientGame<'_> {
             // Keep the editor in place while its sliders preview the menu bounds.
             let editing =
                 self.client.screen == Screen::Options && self.client.chat_ui.options.display_open();
-            return self.menu_margins(batch, editing);
+            let [left, top, right, bottom] = self.menu_margins(batch, editing);
+            let pan = self.client.mobile.keyboard_pan;
+            return [left, top - pan, right, bottom + pan];
         }
         let _ = batch;
         [0.0; 4]
@@ -207,6 +222,7 @@ impl crate::game::ClientGame<'_> {
         {
             let full = HudBatch::for_frame(&self.full_gui_frame_for(size));
             let [x, y, _, _] = self.interface_insets(&full);
+            let y = y + self.client.mobile.keyboard_pan;
             let [old_x, old_y] =
                 std::mem::replace(&mut self.client.chat_ui.interface_origin, [x, y]);
             self.client.cursor.0 += old_x - x;

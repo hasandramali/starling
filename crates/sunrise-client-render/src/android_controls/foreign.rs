@@ -283,6 +283,9 @@ impl Widget {
             second_key: keys.next().unwrap_or_default(),
             third_key: keys.next().unwrap_or_default(),
             custom_label: label,
+            chat_message: String::new(),
+            toggle_targets: Vec::new(),
+            scale_origins: None,
             always_visible: self.in_menu,
             layouts: [place; 3],
         })

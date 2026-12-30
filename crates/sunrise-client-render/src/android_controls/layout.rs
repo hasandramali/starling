@@ -526,7 +526,6 @@ pub struct Settings {
     #[serde(default)]
     pub toggle_sprint: bool,
     pub inventory_controls: bool,
-    #[serde(default)]
     pub virtual_mouse_enabled: bool,
     /// Optional keyboard shortcut beside Mouse and Back in menus.
     #[serde(default)]
@@ -547,6 +546,9 @@ pub struct Settings {
     pub gyro_sensitivity: f32,
     pub attack_indicator_left: bool,
     pub dynamic_joystick: bool,
+    /// Manual movement and combat buttons; world touches only turn the view.
+    #[serde(default = "default_true")]
+    pub manual_buttons: bool,
     /// Fraction of the width, from the movement edge inward, where a dynamic
     /// joystick may start.
     pub dynamic_area_x: f32,
@@ -700,9 +702,9 @@ impl Default for Settings {
             sprint_toggle: false,
             toggle_sprint: false,
             inventory_controls: false,
-            virtual_mouse_enabled: false,
+            virtual_mouse_enabled: true,
             keyboard_button: false,
-            virtual_mouse_hidden: true,
+            virtual_mouse_hidden: false,
             disable_game_animations: false,
             resolution_scale_percent: default_res_scale(),
             virtual_mouse_sensitivity: 1.0,
@@ -712,7 +714,8 @@ impl Default for Settings {
             gyroscope: false,
             gyro_sensitivity: 1.0,
             attack_indicator_left: true,
-            dynamic_joystick: true,
+            dynamic_joystick: false,
+            manual_buttons: true,
             dynamic_area_x: 0.25,
             dynamic_area_y: 1.0,
             auto_jump: false,
@@ -863,6 +866,18 @@ impl Settings {
         }
         s
     }
+    /// Remove a button and keep shortcut references attached to their original targets.
+    pub fn remove_custom_button(&mut self, index: usize) {
+        self.custom_buttons.remove(index);
+        for button in &mut self.custom_buttons {
+            button.toggle_targets.retain(|&target| target != index);
+            for target in &mut button.toggle_targets {
+                if *target > index {
+                    *target -= 1;
+                }
+            }
+        }
+    }
     pub fn sanitize(&mut self) {
         if self.mode == Mode::Tap && self.split_controls {
             self.mode = Mode::Crosshair;
@@ -955,10 +970,41 @@ impl Settings {
                 button.key = "key.keyboard.unknown".into();
             }
         }
-        self.custom_buttons
-            .retain(|b| super::CustomButton::valid_token(&b.key) || !b.active_tokens().is_empty());
+        for index in (0..self.custom_buttons.len()).rev() {
+            let button = &self.custom_buttons[index];
+            if !super::CustomButton::valid_token(&button.key) && button.active_tokens().is_empty() {
+                self.remove_custom_button(index);
+            }
+        }
         let is_mcpe = self.control_style == ControlStyle::Mcpe;
-        for button in &mut self.custom_buttons {
+        let count = self.custom_buttons.len();
+        for (index, button) in self.custom_buttons.iter_mut().enumerate() {
+            let mut remaining = 256;
+            button.chat_message = button
+                .chat_message
+                .chars()
+                .filter(|c| !c.is_control())
+                .take_while(|c| {
+                    let units = c.len_utf16();
+                    if units > remaining {
+                        return false;
+                    }
+                    remaining -= units;
+                    true
+                })
+                .collect();
+            button
+                .toggle_targets
+                .retain(|&target| target < count && target != index);
+            button.toggle_targets.sort_unstable();
+            button.toggle_targets.dedup();
+            let mut origins = std::array::from_fn(|mode| button.scale_origin(mode));
+            for origin in &mut origins {
+                for axis in origin {
+                    *axis = if *axis < 0.5 { 0.0 } else { 1.0 };
+                }
+            }
+            button.scale_origins = Some(origins);
             if is_mcpe {
                 // Enforce strict single-binding exclusivity in MCPE mode (Keyboard OR Mouse)
                 button.second_key.clear();
@@ -1384,6 +1430,7 @@ impl Settings {
         let prev_floating = self.floating_menu_pos;
         let prev_invert_y = self.invert_y;
         let prev_vm_enabled = self.virtual_mouse_enabled;
+        let prev_vm_hidden = self.virtual_mouse_hidden;
         let prev_vm_sens = self.virtual_mouse_sensitivity;
         let prev_pointer_scale = self.virtual_mouse_pointer_scale;
         let prev_vibrate = self.vibrate;
@@ -1405,6 +1452,7 @@ impl Settings {
         loaded.floating_menu_pos = prev_floating;
         loaded.invert_y = prev_invert_y;
         loaded.virtual_mouse_enabled = prev_vm_enabled;
+        loaded.virtual_mouse_hidden = prev_vm_hidden;
         loaded.keyboard_button = self.keyboard_button;
         loaded.avoid_cutout = self.avoid_cutout;
         loaded.virtual_mouse_sensitivity = prev_vm_sens;
@@ -1444,6 +1492,7 @@ impl Settings {
         let prev_floating = self.floating_menu_pos;
         let prev_invert_y = self.invert_y;
         let prev_vm_enabled = self.virtual_mouse_enabled;
+        let prev_vm_hidden = self.virtual_mouse_hidden;
         let prev_vm_sens = self.virtual_mouse_sensitivity;
         let prev_pointer_scale = self.virtual_mouse_pointer_scale;
         let prev_vibrate = self.vibrate;
@@ -1457,6 +1506,7 @@ impl Settings {
         loaded.floating_menu_pos = prev_floating;
         loaded.invert_y = prev_invert_y;
         loaded.virtual_mouse_enabled = prev_vm_enabled;
+        loaded.virtual_mouse_hidden = prev_vm_hidden;
         loaded.keyboard_button = self.keyboard_button;
         loaded.avoid_cutout = self.avoid_cutout;
         loaded.virtual_mouse_sensitivity = prev_vm_sens;
@@ -1627,6 +1677,9 @@ impl Settings {
                 second_key: k2.into(),
                 third_key: String::new(),
                 custom_label: label.into(),
+                chat_message: String::new(),
+                toggle_targets: Vec::new(),
+                scale_origins: None,
                 always_visible: in_menu,
                 layouts: [p; 3],
             }
@@ -1902,7 +1955,11 @@ impl Settings {
         match style {
             ControlStyle::Mcpe => {
                 self.button_visibility = [0; 14];
-                self.custom_buttons.retain(|b| !b.layouts[0].use_goy_style);
+                for index in (0..self.custom_buttons.len()).rev() {
+                    if self.custom_buttons[index].layouts[0].use_goy_style {
+                        self.remove_custom_button(index);
+                    }
+                }
             }
             ControlStyle::GoyControl => {
                 self.mode = Mode::Crosshair;
@@ -1927,6 +1984,7 @@ impl Settings {
             let prev_floating = self.floating_menu_pos;
             let prev_invert_y = self.invert_y;
             let prev_vm_enabled = self.virtual_mouse_enabled;
+            let prev_vm_hidden = self.virtual_mouse_hidden;
             let keyboard_button = self.keyboard_button;
             let avoid_cutout = self.avoid_cutout;
             let prev_vm_sens = self.virtual_mouse_sensitivity;
@@ -1941,6 +1999,7 @@ impl Settings {
             self.floating_menu_pos = prev_floating;
             self.invert_y = prev_invert_y;
             self.virtual_mouse_enabled = prev_vm_enabled;
+            self.virtual_mouse_hidden = prev_vm_hidden;
             self.keyboard_button = keyboard_button;
             self.avoid_cutout = avoid_cutout;
             self.virtual_mouse_sensitivity = prev_vm_sens;
@@ -1980,6 +2039,7 @@ impl Settings {
         loaded.floating_menu_pos = active.floating_menu_pos;
         loaded.invert_y = active.invert_y;
         loaded.virtual_mouse_enabled = active.virtual_mouse_enabled;
+        loaded.virtual_mouse_hidden = active.virtual_mouse_hidden;
         loaded.keyboard_button = active.keyboard_button;
         loaded.avoid_cutout = active.avoid_cutout;
         loaded.virtual_mouse_sensitivity = active.virtual_mouse_sensitivity;
@@ -2029,6 +2089,9 @@ impl Settings {
         }
     }
     pub fn visible(&self, c: Control) -> bool {
+        if c == Control::Move && self.manual_buttons {
+            return false;
+        }
         if self.control_style == ControlStyle::GoyControl && c != Control::Move {
             return false;
         }
@@ -2112,6 +2175,33 @@ pub fn safe_fit([x, y, w, h]: [f32; 4], safe: [f32; 4]) -> [f32; 2] {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn shortcut_targets_roundtrip_and_follow_deletions() {
+        let mut settings = Settings::default();
+        for index in 0..4 {
+            settings
+                .custom_buttons
+                .push(super::super::CustomButton::new(
+                    "key.keyboard.unknown".into(),
+                    index,
+                ));
+        }
+        settings.custom_buttons[0].chat_message = "/buymenu".into();
+        settings.custom_buttons[0].toggle_targets = vec![1, 2, 3];
+        let mut restored: Settings =
+            serde_json::from_slice(&serde_json::to_vec(&settings).unwrap()).unwrap();
+        restored.remove_custom_button(2);
+        restored.sanitize();
+        assert_eq!(restored.custom_buttons[0].toggle_targets, [1, 2]);
+        assert_eq!(restored.custom_buttons[0].chat_message, "/buymenu");
+        assert_eq!(restored.custom_buttons[0].key, "key.keyboard.unknown");
+        let mut legacy = serde_json::to_value(&restored).unwrap();
+        legacy.as_object_mut().unwrap().remove("manual_buttons");
+        let restored: Settings = serde_json::from_value(legacy).unwrap();
+        assert!(restored.manual_buttons);
+        assert!(!restored.visible(Control::Move));
+    }
+
     #[test]
     fn legacy_feedback_and_hub_preferences_migrate_and_roundtrip() {
         let mut legacy = serde_json::to_value(Settings::default()).unwrap();
@@ -2452,6 +2542,7 @@ mod tests {
 
         let mut settings = Settings {
             virtual_mouse_enabled: false,
+            virtual_mouse_hidden: true,
             virtual_mouse_sensitivity: 1.75,
             virtual_mouse_pointer_scale: 1.6,
             vibrate: false,
@@ -2466,6 +2557,7 @@ mod tests {
         settings.switch_control_system(&tmp, ControlStyle::GoyControl);
         assert!(!settings.avoid_cutout);
         assert!(!settings.virtual_mouse_enabled);
+        assert!(settings.virtual_mouse_hidden);
         assert_eq!(settings.virtual_mouse_sensitivity, 1.75);
         assert_eq!(settings.virtual_mouse_pointer_scale, 1.6);
         assert!(!settings.vibrate);
@@ -2473,6 +2565,7 @@ mod tests {
 
         settings.switch_control_system(&tmp, ControlStyle::Mcpe);
         assert!(!settings.virtual_mouse_enabled);
+        assert!(settings.virtual_mouse_hidden);
         assert_eq!(settings.virtual_mouse_sensitivity, 1.75);
         assert_eq!(settings.virtual_mouse_pointer_scale, 1.6);
         assert!(!settings.vibrate);

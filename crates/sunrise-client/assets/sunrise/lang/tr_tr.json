@@ -392,5 +392,13 @@
   "sunrise.repro.started": "Kayıt başladı; F3+R durdurur ve paketi yazar.",
   "sunrise.repro.stopped": "Kayıt durduruldu: %s",
   "sunrise.shader_options.profile": "Profil",
-  "sunrise.title.not_affiliated": "Mojang veya Microsoft ile bağlantılı değildir"
+  "sunrise.title.not_affiliated": "Mojang veya Microsoft ile bağlantılı değildir",
+  "starling.controls.manual_buttons": "Hareket ve saldırı için manuel tuşlar",
+  "starling.controls.manual_buttons_hint": "Joystick ve ekrana dokunarak saldırı kapalıdır; kaydırma yalnızca kamerayı çevirir.",
+  "starling.controls.shortcuts": "Kısayollar",
+  "starling.controls.quick_message": "Hızlı sohbet mesajı veya komut",
+  "starling.controls.message_hint": "Mesaj girmek için dokun; kapatmak için boş bırak",
+  "starling.controls.toggle_targets": "Seçili tuşları göster/gizle",
+  "starling.controls.previous": "Önceki tuşlar",
+  "starling.controls.next": "Sonraki tuşlar"
 }

@@ -97,6 +97,9 @@ pub struct Editor {
     pub keyboard_request: bool,
     /// Hint Label tapped: keyboard text goes to the selected button's label.
     pub editing_label: bool,
+    /// The Shortcuts message field owns keyboard text.
+    pub editing_message: bool,
+    pub shortcut_page: usize,
     /// True when Option B (Create a new preset as...) is selected in the Save Dialog.
     pub save_create_new_mode: bool,
     /// True when the Back confirmation dialog (`[ Save ]` / `[ Back ]`) is open.
@@ -111,6 +114,7 @@ enum Drag {
 impl TouchControls {
     pub fn open_editor(&mut self) {
         self.clear();
+        self.hidden_custom.clear();
         let is_default = self.settings.is_default_preset();
         self.editor = Some(Editor {
             selected: Some(Control::Move),
@@ -151,6 +155,8 @@ impl TouchControls {
             save_dialog_open: false,
             keyboard_request: false,
             editing_label: false,
+            editing_message: false,
+            shortcut_page: 0,
             save_create_new_mode: is_default,
             back_confirm_open: false,
         });
@@ -643,7 +649,9 @@ impl TouchControls {
                     .push(CustomButton::new("key.keyboard.unknown".into(), index));
                 e.selected = None;
                 e.selected_custom = Some(index);
-                e.key_picker = true;
+                e.key_picker = false;
+                e.props_open = true;
+                e.props_tab = 2;
                 e.raw_keys = false;
                 e.key_page = 0;
                 e.palette = false;
@@ -683,7 +691,7 @@ impl TouchControls {
             }
             if layout::contains([0.32, 0.88, 0.36, 0.07], p) {
                 if idx < self.settings.custom_buttons.len() {
-                    self.settings.custom_buttons.remove(idx);
+                    self.settings.remove_custom_button(idx);
                 }
                 e.selected_custom = None;
                 e.drag = None;
@@ -732,6 +740,7 @@ impl TouchControls {
             let scale = self.settings.button_scale;
             let mirror = self.settings.left_handed;
             let mode_idx = self.settings.mode.index();
+            let goy = self.settings.control_style == ControlStyle::GoyControl;
             if let Some(btn) = self.settings.custom_buttons.get_mut(index) {
                 let place = &mut btn.layouts[mode_idx];
                 match drag {
@@ -741,10 +750,15 @@ impl TouchControls {
                             center[0] = 1.0 - center[0];
                         }
                         let size = (place.size * scale).min(aspect).min(1.0);
-                        place.center = [
+                        let center = [
                             center[0].clamp(size / aspect / 2.0, 1.0 - size / aspect / 2.0),
                             center[1].clamp(size / 2.0, 1.0 - size / 2.0),
                         ];
+                        if goy {
+                            btn.set_scaled_center(mode_idx, center, scale);
+                        } else {
+                            place.center = center;
+                        }
                     }
                     Drag::Slider(option) => {
                         let value = ((p[0] - 0.335) / 0.33).clamp(0.0, 1.0);

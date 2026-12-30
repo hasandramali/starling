@@ -358,6 +358,22 @@ def compile_java(build_tools, android_jar, out):
     return dex / "classes.dex"
 
 
+def version_code():
+    """Use CI's increasing update code, or the release code for a local build.
+
+    SUNRISE_ANDROID_VERSION_CODE only changes Android's package metadata; the game
+    and native mod build identity still name the source commit.
+    """
+    value = os.environ.get("SUNRISE_ANDROID_VERSION_CODE", str(VERSION_CODE))
+    try:
+        code = int(value)
+    except ValueError:
+        sys.exit("build_apk: SUNRISE_ANDROID_VERSION_CODE must be a positive integer")
+    if not 1 <= code <= 2_100_000_000:
+        sys.exit("build_apk: SUNRISE_ANDROID_VERSION_CODE must be between 1 and 2100000000")
+    return code
+
+
 def version_name(variant):
     """The APK's versionName: the release's VERSION_NAME, and a test build's (Preview, Dev) with
     its variant and commit after it. Compile asks the native-mod build service for the game of this
@@ -426,7 +442,7 @@ def link_resources(aapt2, android_jar, out, assets, variant, abi=ABI):
         "--java", out / "generated", "--custom-package", "io.github.juanluci.starling",
         "-I", android_jar,
         "--min-sdk-version", MIN_SDK, "--target-sdk-version", TARGET_SDK,
-        "--version-code", VERSION_CODE, "--version-name", version_name(variant),
+        "--version-code", version_code(), "--version-name", version_name(variant),
         *debug,
         "-A", assets,
         *sorted(compiled.glob("*.flat")),

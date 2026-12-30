@@ -573,5 +573,13 @@
   "sunrise.shaders.iris_compat.row": "%s (Iris compatibility)",
   "sunrise.shaders.iris_compat.runs": "It runs with Iris compatibility.",
   "sunrise.title.not_affiliated": "Not affiliated with Mojang or Microsoft",
-  "sunrise.title.playing_offline": "Playing offline"
+  "sunrise.title.playing_offline": "Playing offline",
+  "starling.controls.manual_buttons": "Manual movement and attack buttons",
+  "starling.controls.manual_buttons_hint": "Disable the joystick and world tap/hold actions; swipes only look around.",
+  "starling.controls.shortcuts": "Shortcuts",
+  "starling.controls.quick_message": "Quick chat message or command",
+  "starling.controls.message_hint": "Tap to enter a message; leave empty to disable",
+  "starling.controls.toggle_targets": "Toggle selected buttons (show/hide)",
+  "starling.controls.previous": "Previous targets",
+  "starling.controls.next": "Next targets"
 }

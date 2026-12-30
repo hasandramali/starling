@@ -82,11 +82,12 @@ impl Launcher {
 
     fn edit_text(&mut self, output: crate::ha_launcher::client::osk::Output) {
         if let Some(tc) = &mut self.control_editor
-            && crate::ha_launcher::client::touch_ui::apply_editor_or_preset_output(
-                tc.editor.as_mut(),
-                None,
-                &output,
-            )
+            && (crate::ha_launcher::client::touch_ui::apply_custom_button_output(tc, &output)
+                || crate::ha_launcher::client::touch_ui::apply_editor_or_preset_output(
+                    tc.editor.as_mut(),
+                    None,
+                    &output,
+                ))
         {
             let game_home = self.catalog.config.game_home(&self.home);
             let _ = tc.settings.save_to(&game_home.join("sunrise-touch.json"));
@@ -680,11 +681,7 @@ impl ApplicationHandler for Launcher {
             && let Some(ed) = &mut tc.editor
             && std::mem::take(&mut ed.keyboard_request)
         {
-            let text = if ed.editing_save_desc {
-                ed.save_desc_input.clone()
-            } else {
-                ed.save_name_input.clone()
-            };
+            let text = crate::ha_launcher::client::touch_ui::editor_keyboard_text(tc);
             crate::ha_launcher::platform::show(&text);
         }
         for out in crate::ha_launcher::platform::poll() {
