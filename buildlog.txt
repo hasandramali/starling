@@ -1,0 +1,1293 @@
+﻿2026-12-30T23:43:24.1448677Z Current runner version: '2.338.2'
+2026-12-30T23:43:24.1471562Z ##[group]Runner Image Provisioner
+2026-12-30T23:43:24.1472270Z Hosted Compute Agent
+2026-12-30T23:43:24.1472857Z Version: 20261207.648
+2026-12-30T23:43:24.1473405Z Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+2026-12-30T23:43:24.1474037Z Build Date: 2026-12-07T12:11:09Z
+2026-12-30T23:43:24.1474616Z Worker ID: {20eeba75-2c47-4695-a9e6-3c0c9ef29460}
+2026-12-30T23:43:24.1475197Z Region: westus3
+2026-12-30T23:43:24.1475732Z Cloud: Azure
+2026-12-30T23:43:24.1476220Z ##[endgroup]
+2026-12-30T23:43:24.1477360Z ##[group]Operating System
+2026-12-30T23:43:24.1477882Z Ubuntu
+2026-12-30T23:43:24.1478317Z 26.04.1
+2026-12-30T23:43:24.1478822Z LTS
+2026-12-30T23:43:24.1479259Z ##[endgroup]
+2026-12-30T23:43:24.1479780Z ##[group]Runner Image
+2026-12-30T23:43:24.1480300Z Image: ubuntu-26.04
+2026-12-30T23:43:24.1480938Z Version: 20261214.36.1
+2026-12-30T23:43:24.1482018Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-30T23:43:24.1483276Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+2026-12-30T23:43:24.1484059Z ##[endgroup]
+2026-12-30T23:43:24.1485025Z ##[group]GITHUB_TOKEN Permissions
+2026-12-30T23:43:24.1486580Z Contents: read
+2026-12-30T23:43:24.1487100Z Metadata: read
+2026-12-30T23:43:24.1487641Z ##[endgroup]
+2026-12-30T23:43:24.1489341Z Secret source: Actions
+2026-12-30T23:43:24.1490173Z Cache mode: write
+2026-12-30T23:43:24.1490889Z Prepare workflow directory
+2026-12-30T23:43:24.1801209Z Prepare all required actions
+2026-12-30T23:43:24.1855495Z Getting action download info
+2026-12-30T23:43:24.6418196Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-30T23:43:24.7794614Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-30T23:43:24.8778802Z Download action repository 'actions/setup-java@v4' (SHA:cf277c60eb25467037889841efdb72551f06f6c3)
+2026-12-30T23:43:25.5886918Z Download action repository 'Swatinem/rust-cache@v2' (SHA:d1527c8f67ef9af357290475d4af4b0fab8f12e0)
+2026-12-30T23:43:26.2072689Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-30T23:43:26.4208416Z Complete job name: apk
+2026-12-30T23:43:26.5080101Z ##[group]Run actions/checkout@v4
+2026-12-30T23:43:26.5081395Z with:
+2026-12-30T23:43:26.5082121Z   repository: hasandramali/starling
+2026-12-30T23:43:26.5089618Z   token: ***
+2026-12-30T23:43:26.5090438Z   ssh-strict: true
+2026-12-30T23:43:26.5091172Z   ssh-user: git
+2026-12-30T23:43:26.5091908Z   persist-credentials: true
+2026-12-30T23:43:26.5092707Z   clean: true
+2026-12-30T23:43:26.5093447Z   sparse-checkout-cone-mode: true
+2026-12-30T23:43:26.5094309Z   fetch-depth: 1
+2026-12-30T23:43:26.5095023Z   fetch-tags: false
+2026-12-30T23:43:26.5095754Z   show-progress: true
+2026-12-30T23:43:26.5096498Z   lfs: false
+2026-12-30T23:43:26.5097224Z   submodules: false
+2026-12-30T23:43:26.5097994Z   set-safe-directory: true
+2026-12-30T23:43:26.5098826Z   allow-unsafe-pr-checkout: false
+2026-12-30T23:43:26.5099835Z env:
+2026-12-30T23:43:26.5100589Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:43:26.5101329Z ##[endgroup]
+2026-12-30T23:43:26.6117057Z Syncing repository: hasandramali/starling
+2026-12-30T23:43:26.6120830Z ##[group]Getting Git version info
+2026-12-30T23:43:26.6122544Z Working directory is '/home/runner/work/starling/starling'
+2026-12-30T23:43:26.6125006Z [command]/usr/bin/git version
+2026-12-30T23:43:26.6126256Z git version 2.56.1
+2026-12-30T23:43:26.6132528Z ##[endgroup]
+2026-12-30T23:43:26.6139526Z Temporarily overriding HOME='/home/runner/work/_temp/b0564009-cd72-47c3-a0b8-6aa9f5b6ae0d' before making global git config changes
+2026-12-30T23:43:26.6143643Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-30T23:43:26.6146450Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/starling/starling
+2026-12-30T23:43:26.6206190Z Deleting the contents of '/home/runner/work/starling/starling'
+2026-12-30T23:43:26.6209362Z ##[group]Initializing the repository
+2026-12-30T23:43:26.6214440Z [command]/usr/bin/git init /home/runner/work/starling/starling
+2026-12-30T23:43:26.6381569Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-30T23:43:26.6384059Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-30T23:43:26.6386504Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-30T23:43:26.6388534Z hint: call:
+2026-12-30T23:43:26.6397847Z hint:
+2026-12-30T23:43:26.6398866Z hint: 	git config --global init.defaultBranch <name>
+2026-12-30T23:43:26.6399902Z hint:
+2026-12-30T23:43:26.6401335Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-30T23:43:26.6403389Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-30T23:43:26.6405228Z hint:
+2026-12-30T23:43:26.6406188Z hint: 	git branch -m <name>
+2026-12-30T23:43:26.6407304Z hint:
+2026-12-30T23:43:26.6408832Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-30T23:43:26.6418270Z Initialized empty Git repository in /home/runner/work/starling/starling/.git/
+2026-12-30T23:43:26.6421977Z [command]/usr/bin/git remote add origin https://github.com/hasandramali/starling
+2026-12-30T23:43:26.6591984Z ##[endgroup]
+2026-12-30T23:43:26.6594760Z ##[group]Disabling automatic garbage collection
+2026-12-30T23:43:26.6596468Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-30T23:43:26.6729192Z ##[endgroup]
+2026-12-30T23:43:26.6731292Z ##[group]Setting up auth
+2026-12-30T23:43:26.6733714Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-30T23:43:26.6767933Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-30T23:43:26.7147767Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-30T23:43:26.7178967Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-30T23:43:26.7416058Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-30T23:43:26.7448054Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-30T23:43:26.7684842Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-30T23:43:26.7752171Z ##[endgroup]
+2026-12-30T23:43:26.7753486Z ##[group]Fetching the repository
+2026-12-30T23:43:26.7760266Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +1e5b0189694c7cc6ede07b4f406c8aa3056b7b21:refs/remotes/origin/starling
+2026-12-30T23:43:39.8118238Z From https://github.com/hasandramali/starling
+2026-12-30T23:43:39.8118896Z  * [new ref]           1e5b0189694c7cc6ede07b4f406c8aa3056b7b21 -> origin/starling
+2026-12-30T23:43:39.8132730Z ##[endgroup]
+2026-12-30T23:43:39.8133143Z ##[group]Determining the checkout info
+2026-12-30T23:43:39.8134872Z ##[endgroup]
+2026-12-30T23:43:39.8139690Z [command]/usr/bin/git sparse-checkout disable
+2026-12-30T23:43:39.8189250Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-30T23:43:39.8223363Z ##[group]Checking out the ref
+2026-12-30T23:43:39.8243050Z [command]/usr/bin/git checkout --progress --force -B starling refs/remotes/origin/starling
+2026-12-30T23:43:40.8561170Z Updating files:  81% (15451/19047)
+2026-12-30T23:43:40.8704180Z Updating files:  82% (15619/19047)
+2026-12-30T23:43:40.8815655Z Updating files:  83% (15810/19047)
+2026-12-30T23:43:40.8886759Z Updating files:  84% (16000/19047)
+2026-12-30T23:43:40.8942306Z Updating files:  85% (16190/19047)
+2026-12-30T23:43:40.8997873Z Updating files:  86% (16381/19047)
+2026-12-30T23:43:40.9063711Z Updating files:  87% (16571/19047)
+2026-12-30T23:43:40.9122144Z Updating files:  88% (16762/19047)
+2026-12-30T23:43:40.9179071Z Updating files:  89% (16952/19047)
+2026-12-30T23:43:40.9240010Z Updating files:  90% (17143/19047)
+2026-12-30T23:43:40.9298760Z Updating files:  91% (17333/19047)
+2026-12-30T23:43:40.9428362Z Updating files:  92% (17524/19047)
+2026-12-30T23:43:40.9578456Z Updating files:  93% (17714/19047)
+2026-12-30T23:43:40.9736305Z Updating files:  94% (17905/19047)
+2026-12-30T23:43:40.9869881Z Updating files:  95% (18095/19047)
+2026-12-30T23:43:40.9984816Z Updating files:  96% (18286/19047)
+2026-12-30T23:43:41.0087775Z Updating files:  97% (18476/19047)
+2026-12-30T23:43:41.0191439Z Updating files:  98% (18667/19047)
+2026-12-30T23:43:41.0292013Z Updating files:  99% (18857/19047)
+2026-12-30T23:43:41.0292412Z Updating files: 100% (19047/19047)
+2026-12-30T23:43:41.0292813Z Updating files: 100% (19047/19047), done.
+2026-12-30T23:43:41.0452659Z Switched to a new branch 'starling'
+2026-12-30T23:43:41.0456317Z branch 'starling' set up to track 'origin/starling'.
+2026-12-30T23:43:41.0485105Z ##[endgroup]
+2026-12-30T23:43:41.0531967Z [command]/usr/bin/git log -1 --format=%H
+2026-12-30T23:43:41.0557776Z 1e5b0189694c7cc6ede07b4f406c8aa3056b7b21
+2026-12-30T23:43:41.0744130Z ##[group]Run test -n "$KEYSTORE" || { echo "::error::STARLING_DEBUG_KEYSTORE_BASE64 is required for installable updates"; exit 1; }
+2026-12-30T23:43:41.0744890Z [36;1mtest -n "$KEYSTORE" || { echo "::error::STARLING_DEBUG_KEYSTORE_BASE64 is required for installable updates"; exit 1; }[0m
+2026-12-30T23:43:41.0745320Z [36;1mumask 077[0m
+2026-12-30T23:43:41.0745601Z [36;1mecho "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/starling-debug.keystore"[0m
+2026-12-30T23:43:41.0746061Z [36;1mecho "SUNRISE_ANDROID_KEYSTORE=$RUNNER_TEMP/starling-debug.keystore" >> "$GITHUB_ENV"[0m
+2026-12-30T23:43:41.0746492Z [36;1mecho "SUNRISE_ANDROID_KEY_ALIAS=horizon-debug" >> "$GITHUB_ENV"[0m
+2026-12-30T23:43:41.0746840Z [36;1mecho "SUNRISE_ANDROID_STORE_PASSWORD=android" >> "$GITHUB_ENV"[0m
+2026-12-30T23:43:41.0747177Z [36;1mecho "SUNRISE_ANDROID_KEY_PASSWORD=android" >> "$GITHUB_ENV"[0m
+2026-12-30T23:43:41.0747607Z [36;1mecho "SUNRISE_ANDROID_VERSION_CODE=$((1000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"[0m
+2026-12-30T23:43:41.0783123Z shell: /usr/bin/bash -e {0}
+2026-12-30T23:43:41.0783338Z env:
+2026-12-30T23:43:41.0783504Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:43:41.0796778Z   KEYSTORE: ***
+2026-12-30T23:43:41.0796967Z ##[endgroup]
+2026-12-30T23:43:41.1010847Z ##[group]Run actions/setup-python@v5
+2026-12-30T23:43:41.1011101Z with:
+2026-12-30T23:43:41.1011272Z   python-version: 3.12
+2026-12-30T23:43:41.1011470Z   check-latest: false
+2026-12-30T23:43:41.1013520Z   token: ***
+2026-12-30T23:43:41.1013708Z   update-environment: true
+2026-12-30T23:43:41.1013922Z   allow-prereleases: false
+2026-12-30T23:43:41.1014127Z   freethreaded: false
+2026-12-30T23:43:41.1014303Z env:
+2026-12-30T23:43:41.1014464Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:43:41.1014729Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-30T23:43:41.1015055Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-30T23:43:41.1015293Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-30T23:43:41.1015520Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-30T23:43:41.1015747Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-30T23:43:41.1015954Z ##[endgroup]
+2026-12-30T23:43:41.2102879Z ##[group]Installed versions
+2026-12-30T23:43:41.2176159Z (node:2141) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-30T23:43:41.2176720Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T23:43:41.2177261Z Successfully set up CPython (3.12.16)
+2026-12-30T23:43:41.2177987Z ##[endgroup]
+2026-12-30T23:43:41.2393550Z ##[group]Run actions/setup-java@v4
+2026-12-30T23:43:41.2394188Z with:
+2026-12-30T23:43:41.2394467Z   distribution: temurin
+2026-12-30T23:43:41.2394829Z   java-version: 25
+2026-12-30T23:43:41.2395164Z   java-package: jdk
+2026-12-30T23:43:41.2395497Z   check-latest: false
+2026-12-30T23:43:41.2395808Z   server-id: github
+2026-12-30T23:43:41.2396133Z   server-username: GITHUB_ACTOR
+2026-12-30T23:43:41.2396474Z   server-password: GITHUB_TOKEN
+2026-12-30T23:43:41.2396783Z   overwrite-settings: true
+2026-12-30T23:43:41.2397100Z   job-status: success
+2026-12-30T23:43:41.2400890Z   token: ***
+2026-12-30T23:43:41.2401127Z env:
+2026-12-30T23:43:41.2401353Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:43:41.2401766Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-30T23:43:41.2402158Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-30T23:43:41.2402544Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-30T23:43:41.2402927Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-30T23:43:41.2403335Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-30T23:43:41.2403741Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.2404269Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-30T23:43:41.2404797Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.2405383Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.2405999Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.2406566Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-30T23:43:41.2406966Z ##[endgroup]
+2026-12-30T23:43:41.3867463Z ##[warning]setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+2026-12-30T23:43:41.3874031Z ##[group]Installed distributions
+2026-12-30T23:43:41.4020942Z Resolved Java 25.0.5+2 from tool-cache
+2026-12-30T23:43:41.4021273Z Setting Java 25.0.5+2 as the default
+2026-12-30T23:43:41.4029384Z (node:2149) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-30T23:43:41.4029939Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-30T23:43:41.4032613Z Creating toolchains.xml for JDK version 25 from temurin
+2026-12-30T23:43:41.4115564Z Writing to /home/runner/.m2/toolchains.xml
+2026-12-30T23:43:41.4115910Z 
+2026-12-30T23:43:41.4116238Z Java configuration:
+2026-12-30T23:43:41.4116471Z   Distribution: temurin
+2026-12-30T23:43:41.4120967Z   Version: 25.0.5+2
+2026-12-30T23:43:41.4122495Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:43:41.4122732Z 
+2026-12-30T23:43:41.4123176Z ##[endgroup]
+2026-12-30T23:43:41.4162140Z Creating settings.xml with server-id: github
+2026-12-30T23:43:41.4162461Z Writing to /home/runner/.m2/settings.xml
+2026-12-30T23:43:41.4278978Z ##[group]Run "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+2026-12-30T23:43:41.4279418Z [36;1m"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \[0m
+2026-12-30T23:43:41.4279850Z [36;1m  "build-tools;35.0.0" "platforms;android-36" "ndk;28.2.13676358" > /dev/null < <(yes)[0m
+2026-12-30T23:43:41.4323552Z shell: /usr/bin/bash -e {0}
+2026-12-30T23:43:41.4323761Z env:
+2026-12-30T23:43:41.4323926Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:43:41.4324214Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-30T23:43:41.4324678Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-30T23:43:41.4325042Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-30T23:43:41.4325400Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-30T23:43:41.4325741Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-30T23:43:41.4326163Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.4326758Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-30T23:43:41.4357262Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.4357736Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.4358328Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:43:41.4358630Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-30T23:43:41.4358977Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:43:41.4359341Z   JAVA_HOME_25_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:43:41.4359638Z ##[endgroup]
+2026-12-30T23:44:10.1178512Z yes: standard output: Broken pipe
+2026-12-30T23:44:10.1218507Z ##[group]Run bash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android
+2026-12-30T23:44:10.1219156Z [36;1mbash tools/ci/rustup_install.sh --profile minimal --component rust-src --target aarch64-linux-android[0m
+2026-12-30T23:44:10.1219600Z [36;1mcargo install cargo-ndk --version 3.5.4 --locked[0m
+2026-12-30T23:44:10.1253585Z shell: /usr/bin/bash -e {0}
+2026-12-30T23:44:10.1253794Z env:
+2026-12-30T23:44:10.1253960Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:44:10.1254255Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-30T23:44:10.1254587Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-30T23:44:10.1254823Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-30T23:44:10.1255061Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-30T23:44:10.1255284Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-30T23:44:10.1255545Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:10.1255913Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-30T23:44:10.1256247Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:10.1256541Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:10.1256834Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:10.1257138Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-30T23:44:10.1257464Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:44:10.1257833Z   JAVA_HOME_25_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:44:10.1258142Z ##[endgroup]
+2026-12-30T23:44:10.1671585Z info: syncing channel updates for 1.99.1-x86_64-unknown-linux-gnu
+2026-12-30T23:44:10.3896399Z info: latest update on 2026-10-15 for version 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-30T23:44:10.3897134Z info: downloading 5 components
+2026-12-30T23:44:20.1419481Z 
+2026-12-30T23:44:20.1480245Z   1.99.1-x86_64-unknown-linux-gnu installed - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-30T23:44:20.1480926Z 
+2026-12-30T23:44:20.1626134Z info: using existing install for 1.99.1-x86_64-unknown-linux-gnu
+2026-12-30T23:44:20.1634414Z info: default toolchain set to 1.99.1-x86_64-unknown-linux-gnu
+2026-12-30T23:44:20.1634642Z 
+2026-12-30T23:44:20.1691622Z   1.99.1-x86_64-unknown-linux-gnu unchanged - rustc 1.99.1 (58cf8f9c3 2026-10-13)
+2026-12-30T23:44:20.1692028Z 
+2026-12-30T23:44:20.2679939Z info: downloading 2 components
+2026-12-30T23:44:21.0505270Z     Updating crates.io index
+2026-12-30T23:44:21.1089625Z  Downloading crates ...
+2026-12-30T23:44:21.1518238Z   Downloaded cargo-ndk v3.5.4
+2026-12-30T23:44:21.1856873Z   Installing cargo-ndk v3.5.4
+2026-12-30T23:44:21.1864285Z     Updating crates.io index
+2026-12-30T23:44:21.3817243Z     Updating crates.io index
+2026-12-30T23:44:21.4384118Z  Downloading crates ...
+2026-12-30T23:44:21.4536737Z   Downloaded anyhow v1.0.75
+2026-12-30T23:44:21.4604703Z   Downloaded cargo_metadata v0.18.1
+2026-12-30T23:44:21.4618669Z   Downloaded bitflags v2.4.1
+2026-12-30T23:44:21.4639738Z   Downloaded cargo-platform v0.1.5
+2026-12-30T23:44:21.4648645Z   Downloaded camino v1.1.6
+2026-12-30T23:44:21.4686782Z   Downloaded gumdrop v0.8.1
+2026-12-30T23:44:21.4698070Z   Downloaded indexmap v2.1.0
+2026-12-30T23:44:21.4728315Z   Downloaded os_str_bytes v2.4.0
+2026-12-30T23:44:21.4741174Z   Downloaded percent-encoding v2.3.1
+2026-12-30T23:44:21.4746660Z   Downloaded toml_datetime v0.6.5
+2026-12-30T23:44:21.4753768Z   Downloaded thiserror-impl v1.0.50
+2026-12-30T23:44:21.4768120Z   Downloaded pct-str v1.2.0
+2026-12-30T23:44:21.4780080Z   Downloaded utf8-decode v1.0.1
+2026-12-30T23:44:21.4788695Z   Downloaded pathos v0.3.0
+2026-12-30T23:44:21.4809181Z   Downloaded eieio v1.0.0
+2026-12-30T23:44:21.4815690Z   Downloaded errno v0.3.8
+2026-12-30T23:44:21.4826175Z   Downloaded version_check v0.9.4
+2026-12-30T23:44:21.4835807Z   Downloaded is-terminal v0.4.9
+2026-12-30T23:44:21.4843421Z   Downloaded gumdrop_derive v0.8.1
+2026-12-30T23:44:21.4849205Z   Downloaded itoa v1.0.9
+2026-12-30T23:44:21.4861927Z   Downloaded equivalent v1.0.1
+2026-12-30T23:44:21.4868478Z   Downloaded iref v1.4.3
+2026-12-30T23:44:21.4889333Z   Downloaded serde_spanned v0.6.4
+2026-12-30T23:44:21.4896773Z   Downloaded termcolor v1.4.0
+2026-12-30T23:44:21.4906534Z   Downloaded thiserror v1.0.50
+2026-12-30T23:44:21.4946524Z   Downloaded quote v1.0.36
+2026-12-30T23:44:21.4968485Z   Downloaded log v0.4.20
+2026-12-30T23:44:21.4989019Z   Downloaded once_cell v1.19.0
+2026-12-30T23:44:21.5009962Z   Downloaded proc-macro2 v1.0.79
+2026-12-30T23:44:21.5031641Z   Downloaded semver v1.0.20
+2026-12-30T23:44:21.5049233Z   Downloaded unicode-ident v1.0.12
+2026-12-30T23:44:21.5069764Z   Downloaded ryu v1.0.15
+2026-12-30T23:44:21.5092949Z   Downloaded smallvec v1.11.2
+2026-12-30T23:44:21.5108153Z   Downloaded winnow v0.5.26
+2026-12-30T23:44:21.5169409Z   Downloaded serde_derive v1.0.197
+2026-12-30T23:44:21.5187517Z   Downloaded toml v0.8.8
+2026-12-30T23:44:21.5210948Z   Downloaded serde v1.0.197
+2026-12-30T23:44:21.5233668Z   Downloaded memchr v2.6.4
+2026-12-30T23:44:21.5274104Z   Downloaded toml_edit v0.21.0
+2026-12-30T23:44:21.5469586Z   Downloaded serde_json v1.0.115
+2026-12-30T23:44:21.5525376Z   Downloaded hashbrown v0.14.3
+2026-12-30T23:44:21.5561979Z   Downloaded syn v1.0.109
+2026-12-30T23:44:21.5634398Z   Downloaded syn v2.0.58
+2026-12-30T23:44:21.5709869Z   Downloaded rustix v0.38.27
+2026-12-30T23:44:21.5902439Z   Downloaded libc v0.2.150
+2026-12-30T23:44:21.6113476Z   Downloaded linux-raw-sys v0.4.12
+2026-12-30T23:44:21.6352924Z   Downloaded dunce v1.0.4
+2026-12-30T23:44:21.6591918Z    Compiling proc-macro2 v1.0.79
+2026-12-30T23:44:21.6592314Z    Compiling unicode-ident v1.0.12
+2026-12-30T23:44:21.6902443Z    Compiling serde v1.0.197
+2026-12-30T23:44:21.7676533Z    Compiling syn v1.0.109
+2026-12-30T23:44:21.8407137Z    Compiling thiserror v1.0.50
+2026-12-30T23:44:21.9305948Z    Compiling utf8-decode v1.0.1
+2026-12-30T23:44:21.9607724Z    Compiling quote v1.0.36
+2026-12-30T23:44:22.0457272Z    Compiling syn v2.0.58
+2026-12-30T23:44:22.0685581Z    Compiling serde_json v1.0.115
+2026-12-30T23:44:22.1246044Z    Compiling camino v1.1.6
+2026-12-30T23:44:22.2246353Z    Compiling equivalent v1.0.1
+2026-12-30T23:44:22.2486594Z    Compiling libc v0.2.150
+2026-12-30T23:44:22.3624215Z    Compiling rustix v0.38.27
+2026-12-30T23:44:22.4526587Z    Compiling hashbrown v0.14.3
+2026-12-30T23:44:22.8188629Z    Compiling semver v1.0.20
+2026-12-30T23:44:22.8924540Z    Compiling indexmap v2.1.0
+2026-12-30T23:44:23.2377553Z    Compiling serde_derive v1.0.197
+2026-12-30T23:44:23.2476219Z    Compiling thiserror-impl v1.0.50
+2026-12-30T23:44:24.8341949Z    Compiling pct-str v1.2.0
+2026-12-30T23:44:24.9619354Z    Compiling linux-raw-sys v0.4.12
+2026-12-30T23:44:25.1125941Z    Compiling bitflags v2.4.1
+2026-12-30T23:44:25.2781300Z    Compiling anyhow v1.0.75
+2026-12-30T23:44:25.3454026Z    Compiling ryu v1.0.15
+2026-12-30T23:44:25.4840135Z    Compiling itoa v1.0.9
+2026-12-30T23:44:25.5281097Z    Compiling smallvec v1.11.2
+2026-12-30T23:44:25.6306230Z    Compiling winnow v0.5.26
+2026-12-30T23:44:26.1747669Z    Compiling serde_spanned v0.6.4
+2026-12-30T23:44:26.2142393Z    Compiling toml_datetime v0.6.5
+2026-12-30T23:44:26.7012077Z    Compiling toml_edit v0.21.0
+2026-12-30T23:44:27.8723849Z    Compiling cargo-platform v0.1.5
+2026-12-30T23:44:28.7746585Z    Compiling iref v1.4.3
+2026-12-30T23:44:29.6453995Z    Compiling gumdrop_derive v0.8.1
+2026-12-30T23:44:30.2276682Z    Compiling percent-encoding v2.3.1
+2026-12-30T23:44:30.3270753Z    Compiling os_str_bytes v2.4.0
+2026-12-30T23:44:30.3629555Z    Compiling once_cell v1.19.0
+2026-12-30T23:44:30.4545233Z    Compiling log v0.4.20
+2026-12-30T23:44:30.5633056Z    Compiling eieio v1.0.0
+2026-12-30T23:44:30.6211668Z    Compiling pathos v0.3.0
+2026-12-30T23:44:30.9647563Z    Compiling gumdrop v0.8.1
+2026-12-30T23:44:31.0432387Z    Compiling is-terminal v0.4.9
+2026-12-30T23:44:31.2534198Z    Compiling cargo_metadata v0.18.1
+2026-12-30T23:44:32.6085746Z    Compiling toml v0.8.8
+2026-12-30T23:44:33.8651079Z    Compiling version_check v0.9.4
+2026-12-30T23:44:34.1710820Z    Compiling dunce v1.0.4
+2026-12-30T23:44:34.1926800Z    Compiling termcolor v1.4.0
+2026-12-30T23:44:34.3386445Z    Compiling cargo-ndk v3.5.4
+2026-12-30T23:44:36.3314251Z     Finished `release` profile [optimized] target(s) in 15.29s
+2026-12-30T23:44:36.3355649Z   Installing /home/runner/.cargo/bin/cargo-ndk
+2026-12-30T23:44:36.3356087Z   Installing /home/runner/.cargo/bin/cargo-ndk-env
+2026-12-30T23:44:36.3356931Z    Installed package `cargo-ndk v3.5.4` (executables `cargo-ndk`, `cargo-ndk-env`)
+2026-12-30T23:44:36.3639834Z ##[group]Run Swatinem/rust-cache@v2
+2026-12-30T23:44:36.3640063Z with:
+2026-12-30T23:44:36.3640249Z   shared-key: android-apk-arm64
+2026-12-30T23:44:36.3640713Z   prefix-key: v0-rust
+2026-12-30T23:44:36.3640909Z   add-job-id-key: true
+2026-12-30T23:44:36.3641107Z   add-rust-environment-hash-key: true
+2026-12-30T23:44:36.3641331Z   cache-targets: true
+2026-12-30T23:44:36.3641511Z   cache-all-crates: false
+2026-12-30T23:44:36.3641706Z   cache-workspace-crates: false
+2026-12-30T23:44:36.3641906Z   save-if: true
+2026-12-30T23:44:36.3642072Z   cache-provider: github
+2026-12-30T23:44:36.3642254Z   cache-bin: true
+2026-12-30T23:44:36.3642415Z   lookup-only: false
+2026-12-30T23:44:36.3642587Z   cmd-format: {0}
+2026-12-30T23:44:36.3642742Z env:
+2026-12-30T23:44:36.3642896Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:44:36.3643170Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-30T23:44:36.3643504Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-30T23:44:36.3643762Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-30T23:44:36.3643990Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-30T23:44:36.3644209Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-30T23:44:36.3644464Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:36.3644796Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-30T23:44:36.3645120Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:36.3645420Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:36.3645710Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:36.3646006Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-30T23:44:36.3646341Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:44:36.3646706Z   JAVA_HOME_25_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:44:36.3647015Z   RUSTUP_TOOLCHAIN: 1.99.1
+2026-12-30T23:44:36.3647202Z ##[endgroup]
+2026-12-30T23:44:37.5636844Z ##[group]Cache Configuration
+2026-12-30T23:44:37.5637148Z Cache Provider:
+2026-12-30T23:44:37.5637329Z     github
+2026-12-30T23:44:37.5637494Z Workspaces:
+2026-12-30T23:44:37.5637693Z     /home/runner/work/starling/starling
+2026-12-30T23:44:37.5638101Z Cache Paths:
+2026-12-30T23:44:37.5638470Z     /home/runner/.cargo/bin
+2026-12-30T23:44:37.5638844Z     /home/runner/.cargo/.crates.toml
+2026-12-30T23:44:37.5639233Z     /home/runner/.cargo/.crates2.json
+2026-12-30T23:44:37.5639617Z     /home/runner/.cargo/registry
+2026-12-30T23:44:37.5639995Z     /home/runner/.cargo/git
+2026-12-30T23:44:37.5640498Z     /home/runner/work/starling/starling/target
+2026-12-30T23:44:37.5640881Z Restore Key:
+2026-12-30T23:44:37.5641247Z     v0-rust-android-apk-arm64-Linux-x64-ec6345da
+2026-12-30T23:44:37.5641635Z Cache Key:
+2026-12-30T23:44:37.5641994Z     v0-rust-android-apk-arm64-Linux-x64-ec6345da-cd540fc8
+2026-12-30T23:44:37.5642626Z .. Prefix:
+2026-12-30T23:44:37.5642816Z   - v0-rust-android-apk-arm64-Linux-x64
+2026-12-30T23:44:37.5643076Z .. Environment considered:
+2026-12-30T23:44:37.5643263Z   - Rust Versions:
+2026-12-30T23:44:37.5643540Z     - 1.100.1 x86_64-unknown-linux-gnu 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-30T23:44:37.5643921Z     - 1.99.1 x86_64-unknown-linux-gnu 58cf8f9c35b355199727627d07ae34a4e2846d67
+2026-12-30T23:44:37.5644206Z   - CARGO_BUILD_JOBS
+2026-12-30T23:44:37.5644383Z   - CARGO_INCREMENTAL
+2026-12-30T23:44:37.5644558Z   - RUSTUP_TOOLCHAIN
+2026-12-30T23:44:37.5644741Z .. Lockfiles considered:
+2026-12-30T23:44:37.5644975Z   - /home/runner/work/starling/starling/.cargo/config.toml
+2026-12-30T23:44:37.5645257Z   - /home/runner/work/starling/starling/Cargo.lock
+2026-12-30T23:44:37.5645579Z   - /home/runner/work/starling/starling/crates/cargo-sunrise-mod/Cargo.toml
+2026-12-30T23:44:37.5645958Z   - /home/runner/work/starling/starling/crates/starling-account/Cargo.toml
+2026-12-30T23:44:37.5646525Z   - /home/runner/work/starling/starling/crates/starling-catalog/Cargo.toml
+2026-12-30T23:44:37.5646955Z   - /home/runner/work/starling/starling/crates/starling-pad-bridge/Cargo.toml
+2026-12-30T23:44:37.5647353Z   - /home/runner/work/starling/starling/crates/starling-platform/Cargo.toml
+2026-12-30T23:44:37.5647983Z   - /home/runner/work/starling/starling/crates/sunrise-addresses/Cargo.toml
+2026-12-30T23:44:37.5648763Z   - /home/runner/work/starling/starling/crates/sunrise-android/Cargo.toml
+2026-12-30T23:44:37.5649490Z   - /home/runner/work/starling/starling/crates/sunrise-assets/Cargo.toml
+2026-12-30T23:44:37.5650596Z   - /home/runner/work/starling/starling/crates/sunrise-attestation/Cargo.toml
+2026-12-30T23:44:37.5651286Z   - /home/runner/work/starling/starling/crates/sunrise-audio-input/Cargo.toml
+2026-12-30T23:44:37.5651879Z   - /home/runner/work/starling/starling/crates/sunrise-bench/Cargo.toml
+2026-12-30T23:44:37.5652381Z   - /home/runner/work/starling/starling/crates/sunrise-border/Cargo.toml
+2026-12-30T23:44:37.5653166Z   - /home/runner/work/starling/starling/crates/sunrise-bots/Cargo.toml
+2026-12-30T23:44:37.5653818Z   - /home/runner/work/starling/starling/crates/sunrise-client-gameplay/Cargo.toml
+2026-12-30T23:44:37.5654476Z   - /home/runner/work/starling/starling/crates/sunrise-client-input/Cargo.toml
+2026-12-30T23:44:37.5655185Z   - /home/runner/work/starling/starling/crates/sunrise-client-lib/Cargo.toml
+2026-12-30T23:44:37.5662105Z   - /home/runner/work/starling/starling/crates/sunrise-client-render/Cargo.toml
+2026-12-30T23:44:37.5662718Z   - /home/runner/work/starling/starling/crates/sunrise-client/Cargo.toml
+2026-12-30T23:44:37.5663180Z   - /home/runner/work/starling/starling/crates/sunrise-command/Cargo.toml
+2026-12-30T23:44:37.5663709Z   - /home/runner/work/starling/starling/crates/sunrise-connected/Cargo.toml
+2026-12-30T23:44:37.5664297Z   - /home/runner/work/starling/starling/crates/sunrise-core/Cargo.toml
+2026-12-30T23:44:37.5664903Z   - /home/runner/work/starling/starling/crates/sunrise-deflate/Cargo.toml
+2026-12-30T23:44:37.5665564Z   - /home/runner/work/starling/starling/crates/sunrise-dependency-rule/Cargo.toml
+2026-12-30T23:44:37.5666183Z   - /home/runner/work/starling/starling/crates/sunrise-discord/Cargo.toml
+2026-12-30T23:44:37.5666571Z   - /home/runner/work/starling/starling/crates/sunrise-dualsense/Cargo.toml
+2026-12-30T23:44:37.5666955Z   - /home/runner/work/starling/starling/crates/sunrise-entity-data/Cargo.toml
+2026-12-30T23:44:37.5667335Z   - /home/runner/work/starling/starling/crates/sunrise-friends/Cargo.toml
+2026-12-30T23:44:37.5667713Z   - /home/runner/work/starling/starling/crates/sunrise-game-data/Cargo.toml
+2026-12-30T23:44:37.5668107Z   - /home/runner/work/starling/starling/crates/sunrise-game-discovery/Cargo.toml
+2026-12-30T23:44:37.5668485Z   - /home/runner/work/starling/starling/crates/sunrise-game/Cargo.toml
+2026-12-30T23:44:37.5668874Z   - /home/runner/work/starling/starling/crates/sunrise-gameplay-common/Cargo.toml
+2026-12-30T23:44:37.5669749Z   - /home/runner/work/starling/starling/crates/sunrise-gameplay/Cargo.toml
+2026-12-30T23:44:37.5670129Z   - /home/runner/work/starling/starling/crates/sunrise-glsl/Cargo.toml
+2026-12-30T23:44:37.5670722Z   - /home/runner/work/starling/starling/crates/sunrise-hdr/Cargo.toml
+2026-12-30T23:44:37.5671100Z   - /home/runner/work/starling/starling/crates/sunrise-heartbeat/Cargo.toml
+2026-12-30T23:44:37.5671468Z   - /home/runner/work/starling/starling/crates/sunrise-hooks/Cargo.toml
+2026-12-30T23:44:37.5671853Z   - /home/runner/work/starling/starling/crates/sunrise-hot-paths-game/Cargo.toml
+2026-12-30T23:44:37.5672320Z   - /home/runner/work/starling/starling/crates/sunrise-internals/Cargo.toml
+2026-12-30T23:44:37.5672728Z   - /home/runner/work/starling/starling/crates/sunrise-items/Cargo.toml
+2026-12-30T23:44:37.5673089Z   - /home/runner/work/starling/starling/crates/sunrise-jar-fetch/Cargo.toml
+2026-12-30T23:44:37.5673477Z   - /home/runner/work/starling/starling/crates/sunrise-java-properties/Cargo.toml
+2026-12-30T23:44:37.5673864Z   - /home/runner/work/starling/starling/crates/sunrise-level/Cargo.toml
+2026-12-30T23:44:37.5674341Z   - /home/runner/work/starling/starling/crates/sunrise-mcp/Cargo.toml
+2026-12-30T23:44:37.5674731Z   - /home/runner/work/starling/starling/crates/sunrise-mod-api-gen/Cargo.toml
+2026-12-30T23:44:37.5675168Z   - /home/runner/work/starling/starling/crates/sunrise-mod-api-gen/dispatch-tests/Cargo.toml
+2026-12-30T23:44:37.5675619Z   - /home/runner/work/starling/starling/crates/sunrise-mod-api-macros/Cargo.toml
+2026-12-30T23:44:37.5676005Z   - /home/runner/work/starling/starling/crates/sunrise-mod-api/Cargo.toml
+2026-12-30T23:44:37.5676375Z   - /home/runner/work/starling/starling/crates/sunrise-mod-deps/Cargo.toml
+2026-12-30T23:44:37.5676779Z   - /home/runner/work/starling/starling/crates/sunrise-mod-dimension-game/Cargo.toml
+2026-12-30T23:44:37.5677172Z   - /home/runner/work/starling/starling/crates/sunrise-mod-host/Cargo.toml
+2026-12-30T23:44:37.5677542Z   - /home/runner/work/starling/starling/crates/sunrise-mod-package/Cargo.toml
+2026-12-30T23:44:37.5677938Z   - /home/runner/work/starling/starling/crates/sunrise-mod-pipeline/Cargo.toml
+2026-12-30T23:44:37.5678638Z   - /home/runner/work/starling/starling/crates/sunrise-mod-render/Cargo.toml
+2026-12-30T23:44:37.5679261Z   - /home/runner/work/starling/starling/crates/sunrise-mod-runtime/Cargo.toml
+2026-12-30T23:44:37.5679890Z   - /home/runner/work/starling/starling/crates/sunrise-mod-source/Cargo.toml
+2026-12-30T23:44:37.5680287Z   - /home/runner/work/starling/starling/crates/sunrise-mod-surface/Cargo.toml
+2026-12-30T23:44:37.5680905Z   - /home/runner/work/starling/starling/crates/sunrise-mod-vocab/Cargo.toml
+2026-12-30T23:44:37.5681289Z   - /home/runner/work/starling/starling/crates/sunrise-narrator/Cargo.toml
+2026-12-30T23:44:37.5681674Z   - /home/runner/work/starling/starling/crates/sunrise-native-build/Cargo.toml
+2026-12-30T23:44:37.5682053Z   - /home/runner/work/starling/starling/crates/sunrise-official/Cargo.toml
+2026-12-30T23:44:37.5682418Z   - /home/runner/work/starling/starling/crates/sunrise-optifine/Cargo.toml
+2026-12-30T23:44:37.5682813Z   - /home/runner/work/starling/starling/crates/sunrise-parity-fixtures/Cargo.toml
+2026-12-30T23:44:37.5683207Z   - /home/runner/work/starling/starling/crates/sunrise-perf-format/Cargo.toml
+2026-12-30T23:44:37.5683585Z   - /home/runner/work/starling/starling/crates/sunrise-perf-overlay/Cargo.toml
+2026-12-30T23:44:37.5683958Z   - /home/runner/work/starling/starling/crates/sunrise-perf-share/Cargo.toml
+2026-12-30T23:44:37.5684331Z   - /home/runner/work/starling/starling/crates/sunrise-perf/Cargo.toml
+2026-12-30T23:44:37.5684700Z   - /home/runner/work/starling/starling/crates/sunrise-platform/Cargo.toml
+2026-12-30T23:44:37.5685067Z   - /home/runner/work/starling/starling/crates/sunrise-polytone/Cargo.toml
+2026-12-30T23:44:37.5685439Z   - /home/runner/work/starling/starling/crates/sunrise-port-pack/Cargo.toml
+2026-12-30T23:44:37.5685876Z   - /home/runner/work/starling/starling/crates/sunrise-prepare/Cargo.toml
+2026-12-30T23:44:37.5686735Z   - /home/runner/work/starling/starling/crates/sunrise-protocol/Cargo.toml
+2026-12-30T23:44:37.5687561Z   - /home/runner/work/starling/starling/crates/sunrise-proxy/Cargo.toml
+2026-12-30T23:44:37.5688367Z   - /home/runner/work/starling/starling/crates/sunrise-reconnect/Cargo.toml
+2026-12-30T23:44:37.5689141Z   - /home/runner/work/starling/starling/crates/sunrise-relay/Cargo.toml
+2026-12-30T23:44:37.5689931Z   - /home/runner/work/starling/starling/crates/sunrise-release-sign/Cargo.toml
+2026-12-30T23:44:37.5690892Z   - /home/runner/work/starling/starling/crates/sunrise-render-core/Cargo.toml
+2026-12-30T23:44:37.5691721Z   - /home/runner/work/starling/starling/crates/sunrise-render-shaderpack/Cargo.toml
+2026-12-30T23:44:37.5692519Z   - /home/runner/work/starling/starling/crates/sunrise-server-files/Cargo.toml
+2026-12-30T23:44:37.5693347Z   - /home/runner/work/starling/starling/crates/sunrise-server-launch/Cargo.toml
+2026-12-30T23:44:37.5694202Z   - /home/runner/work/starling/starling/crates/sunrise-server-profiles-http/Cargo.toml
+2026-12-30T23:44:37.5695165Z   - /home/runner/work/starling/starling/crates/sunrise-server/Cargo.toml
+2026-12-30T23:44:37.5695839Z   - /home/runner/work/starling/starling/crates/sunrise-shader-api/Cargo.toml
+2026-12-30T23:44:37.5696466Z   - /home/runner/work/starling/starling/crates/sunrise-shaders/Cargo.toml
+2026-12-30T23:44:37.5697053Z   - /home/runner/work/starling/starling/crates/sunrise-sim/Cargo.toml
+2026-12-30T23:44:37.5697668Z   - /home/runner/work/starling/starling/crates/sunrise-stage/Cargo.toml
+2026-12-30T23:44:37.5698276Z   - /home/runner/work/starling/starling/crates/sunrise-system/Cargo.toml
+2026-12-30T23:44:37.5698885Z   - /home/runner/work/starling/starling/crates/sunrise-telemetry/Cargo.toml
+2026-12-30T23:44:37.5699494Z   - /home/runner/work/starling/starling/crates/sunrise-theme/Cargo.toml
+2026-12-30T23:44:37.5700082Z   - /home/runner/work/starling/starling/crates/sunrise-threads/Cargo.toml
+2026-12-30T23:44:37.5700790Z   - /home/runner/work/starling/starling/crates/sunrise-world/Cargo.toml
+2026-12-30T23:44:37.5701401Z   - /home/runner/work/starling/starling/docs/modding/examples/Cargo.toml
+2026-12-30T23:44:37.5701999Z   - /home/runner/work/starling/starling/extras/mods/controllers/Cargo.toml
+2026-12-30T23:44:37.5702593Z   - /home/runner/work/starling/starling/extras/mods/inventory/Cargo.toml
+2026-12-30T23:44:37.5703154Z   - /home/runner/work/starling/starling/extras/mods/jei/Cargo.toml
+2026-12-30T23:44:37.5703718Z   - /home/runner/work/starling/starling/xtask/Cargo.toml
+2026-12-30T23:44:37.5704705Z ##[endgroup]
+2026-12-30T23:44:37.5704891Z 
+2026-12-30T23:44:37.5705251Z ... Restoring cache ...
+2026-12-30T23:44:37.7609295Z No cache found.
+2026-12-30T23:44:37.7768102Z ##[group]Run staged=$(python3 tools/prebuilt_game.py stage "$RUNNER_TEMP/staging" --widen | tail -1)
+2026-12-30T23:44:37.7768660Z [36;1mstaged=$(python3 tools/prebuilt_game.py stage "$RUNNER_TEMP/staging" --widen | tail -1)[0m
+2026-12-30T23:44:37.7769097Z [36;1mrsync -a --delete --exclude .git --exclude target "$staged/" ./[0m
+2026-12-30T23:44:37.7769440Z [36;1mpython3 tools/android_native_sdk.py prepare[0m
+2026-12-30T23:44:37.7803306Z shell: /usr/bin/bash -e {0}
+2026-12-30T23:44:37.7803514Z env:
+2026-12-30T23:44:37.7803671Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:44:37.7803950Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-30T23:44:37.7804272Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-30T23:44:37.7804508Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-30T23:44:37.7804738Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-30T23:44:37.7804959Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-30T23:44:37.7805244Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:37.7805576Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-30T23:44:37.7805901Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:37.7806195Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:37.7806660Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:44:37.7806954Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-30T23:44:37.7807291Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:44:37.7807659Z   JAVA_HOME_25_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:44:37.7807956Z   RUSTUP_TOOLCHAIN: 1.99.1
+2026-12-30T23:44:37.7808154Z   CACHE_ON_FAILURE: false
+2026-12-30T23:44:37.7808342Z   CARGO_INCREMENTAL: 0
+2026-12-30T23:44:37.7808521Z ##[endgroup]
+2026-12-30T23:49:05.9369877Z stage_phase=loops seconds=3.296
+2026-12-30T23:50:01.1929820Z stage_phase=functions seconds=55.256
+2026-12-30T23:50:58.4147875Z stage_phase=internals seconds=57.222
+2026-12-30T23:51:29.8186137Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-gameplay-common/src/lib.rs: total=3193, trait_methods=881
+2026-12-30T23:51:29.8187853Z replacement exclusions (first rule, module-scope definitions): {"by-value/typed receiver":78,"conditional function":34,"conditional impl":5,"conditional/test module":822,"const":16,"eligible":3193,"foreign trait":51,"foreign trait owner":1,"function type/const generics":35,"glob import in trait path":23,"impl Trait":166,"impl type/const generics":380,"imported trait owner":117,"inline(always)":113,"non-path/qualified impl owner":8,"path-written trait owner":229,"test function":1,"trait default body":1268,"trait generic arguments":23}
+2026-12-30T23:51:33.5239943Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-gameplay/src/lib.rs: total=9316, trait_methods=757
+2026-12-30T23:51:33.5243043Z replacement exclusions (first rule, module-scope definitions): {"by-value/typed receiver":69,"conditional function":114,"conditional impl":34,"conditional/test module":1672,"const":13,"eligible":9316,"foreign trait":55,"function type/const generics":43,"glob import in owner path":1,"glob import in trait path":9,"impl Trait":464,"impl type/const generics":35,"imported trait owner":55,"inline(always)":124,"non-path/qualified impl owner":1,"parameter attributes":2,"path-written trait owner":2453,"trait default body":21,"trait generic arguments":68,"type alias trait owner":1,"widened glob shadows prelude or external name":30}
+2026-12-30T23:51:35.3034457Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-client-gameplay/src/lib.rs: total=787, trait_methods=47
+2026-12-30T23:51:35.3037176Z replacement exclusions (first rule, module-scope definitions): {"by-value/typed receiver":10,"conditional function":59,"conditional impl":2298,"conditional trait":4,"conditional/test module":464,"const":13,"eligible":787,"foreign trait":12,"function type/const generics":5,"glob import in owner path":4,"impl Trait":36,"impl type/const generics":14,"imported trait owner":7,"inline(always)":1,"path-written trait owner":1929,"test function":1,"trait generic arguments":43,"widened glob shadows prelude or external name":6}
+2026-12-30T23:51:36.1274385Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-client-lib/../sunrise-client/src/client_lib.rs: total=15, trait_methods=0
+2026-12-30T23:51:37.5523791Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-client-render/src/lib.rs: total=22, trait_methods=0
+2026-12-30T23:51:37.8807778Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-game-data/src/lib.rs: total=1, trait_methods=0
+2026-12-30T23:51:37.9055968Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-mod-render/src/lib.rs: total=5, trait_methods=0
+2026-12-30T23:51:39.8177734Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-sim/src/lib.rs: total=23, trait_methods=0
+2026-12-30T23:51:41.1094046Z replacement slots: /home/runner/work/_temp/staging/next-v7i0gnsa/crates/sunrise-world/src/lib.rs: total=4, trait_methods=0
+2026-12-30T23:51:41.3249818Z stage_phase=replace seconds=42.910
+2026-12-30T23:51:41.3794474Z function index: installers=13366, selectable=13318, refused=11864
+2026-12-30T23:51:41.3799795Z function index refusals: {"it is generic over types or takes `impl Trait`: one copy can't stand for every instance":401,"it is not replaceable: `const`, `async`, `unsafe`, `self` by value, `impl Trait` or `!` in its signature, `#[inline(always)]`, or compiled only under a `cfg`":2735,"its `impl` has no replacement installer (widened glob shadows prelude or external name)":37,"its `impl` is compiled only under a `cfg`":74,"its body declares a `static`: a copy would have a second one":55,"its body declares a thread-local: a copy would have a second one":3,"its body defines a `macro_rules!`, which moves with different hygiene":6,"its body implements a trait or type: a copy would implement it twice":10,"its body uses `env!`, which means something else outside the game's source":9,"its body uses `include_str!`, which means something else outside the game's source":1,"its body uses `option_env!`, which means something else outside the game's source":3,"its body uses a macro defined outside its module's path":6,"its trait implementation has no replacement installer (conditional trait owner)":81,"its trait implementation has no replacement installer (conditional trait)":46,"its trait implementation has no replacement installer (foreign trait owner)":98,"its trait implementation has no replacement installer (foreign trait)":510,"its trait implementation has no replacement installer (glob import in owner path)":5,"its trait implementation has no replacement installer (glob import in trait path)":32,"its trait implementation has no replacement installer (imported trait owner)":149,"its trait implementation has no replacement installer (non-path trait owner)":6,"its trait implementation has no replacement installer (path-written trait owner)":1098,"its trait implementation has no replacement installer (trait generic arguments)":136,"its trait implementation has no replacement installer (type alias trait owner)":1,"its trait implementation has no replacement installer (widened glob shadows prelude or external name)":6,"several functions have this path (a cfg-gated pair, for one)":77,"the game build gives it no replacement slot":6279}
+2026-12-30T23:51:55.0939634Z prepare: rlib and dylib: jei, sunrise-core, sunrise-mod-api, sunrise-mod-host, sunrise-mod-runtime, sunrise-mod-vocab
+2026-12-30T23:51:55.0940602Z prepare: the game on the system heap (sunrise-client's system-allocator)
+2026-12-30T23:51:55.1117375Z ##[group]Run python3 packaging/android/build_apk.py --preview --abi arm64-v8a --profile quick
+2026-12-30T23:51:55.1117919Z [36;1mpython3 packaging/android/build_apk.py --preview --abi arm64-v8a --profile quick[0m
+2026-12-30T23:51:55.1118308Z [36;1mpython3 - <<'PYTHON'[0m
+2026-12-30T23:51:55.1118509Z [36;1mimport os[0m
+2026-12-30T23:51:55.1118703Z [36;1mfrom pathlib import Path[0m
+2026-12-30T23:51:55.1118929Z [36;1mimport runpy[0m
+2026-12-30T23:51:55.1119117Z [36;1m[0m
+2026-12-30T23:51:55.1119349Z [36;1mbuild = runpy.run_path("packaging/android/build_apk.py")[0m
+2026-12-30T23:51:55.1119822Z [36;1msource = Path("target/android") / f"starling-preview-{build['VERSION_NAME']}-arm64-v8a.apk"[0m
+2026-12-30T23:51:55.1120250Z [36;1mdestination = Path(os.environ["RUNNER_TEMP"]) / "starling-apk"[0m
+2026-12-30T23:51:55.1120718Z [36;1mdestination.mkdir(parents=True, exist_ok=True)[0m
+2026-12-30T23:51:55.1121203Z [36;1mname = f"starling-preview-build-{os.environ['GITHUB_RUN_NUMBER']}-{os.environ['GITHUB_SHA'][:8]}-arm64-v8a.apk"[0m
+2026-12-30T23:51:55.1121646Z [36;1msource.replace(destination / name)[0m
+2026-12-30T23:51:55.1121871Z [36;1mPYTHON[0m
+2026-12-30T23:51:55.1155374Z shell: /usr/bin/bash -e {0}
+2026-12-30T23:51:55.1155587Z env:
+2026-12-30T23:51:55.1155754Z   CARGO_BUILD_JOBS: 2
+2026-12-30T23:51:55.1156052Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-30T23:51:55.1156387Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-30T23:51:55.1156628Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-30T23:51:55.1157016Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-30T23:51:55.1157238Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-30T23:51:55.1157509Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:51:55.1157841Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-30T23:51:55.1158169Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:51:55.1158477Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:51:55.1158777Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-30T23:51:55.1159089Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-30T23:51:55.1159430Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:51:55.1159801Z   JAVA_HOME_25_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-30T23:51:55.1160101Z   RUSTUP_TOOLCHAIN: 1.99.1
+2026-12-30T23:51:55.1160297Z   CACHE_ON_FAILURE: false
+2026-12-30T23:51:55.1160596Z   CARGO_INCREMENTAL: 0
+2026-12-30T23:51:55.1160796Z   RUSTFLAGS: -C prefer-dynamic
+2026-12-30T23:51:55.1161003Z ##[endgroup]
+2026-12-30T23:51:55.9467462Z + /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar x /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/lib/linux/libclang_rt.builtins-aarch64-android.a emutls.c.o
+2026-12-30T23:51:55.9495215Z + /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang -shared -o /home/runner/work/starling/starling/target/aarch64-linux-android/emutls/libemutls.so /home/runner/work/starling/starling/target/aarch64-linux-android/emutls/emutls.c.o -Wl,-soname,libemutls.so -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1
+2026-12-30T23:51:59.0884105Z + cargo ndk -t arm64-v8a --platform 26 build -Zbuild-std=std,panic_unwind --profile quick -p sunrise-android
+2026-12-30T23:51:59.1477518Z     Building arm64-v8a (aarch64-linux-android)
+2026-12-30T23:51:59.3638856Z     Updating crates.io index
+2026-12-30T23:51:59.4711625Z  Downloading crates ...
+2026-12-30T23:51:59.5140454Z   Downloaded cfg-if v1.0.4
+2026-12-30T23:51:59.5152411Z   Downloaded getopts v0.2.24
+2026-12-30T23:51:59.5204312Z   Downloaded rustc-literal-escaper v0.0.8
+2026-12-30T23:51:59.5224891Z   Downloaded addr2line v0.27.1
+2026-12-30T23:51:59.5438257Z   Downloaded gimli v0.34.0
+2026-12-30T23:51:59.5508299Z   Downloaded libc v0.2.189
+2026-12-30T23:51:59.8735633Z    Compiling compiler_builtins v0.1.160 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+2026-12-30T23:51:59.8736438Z    Compiling core v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
+2026-12-30T23:51:59.9968429Z    Compiling libc v0.2.189
+2026-12-30T23:52:00.1219186Z    Compiling object v0.39.1
+2026-12-30T23:52:00.2037193Z    Compiling std v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
+2026-12-30T23:52:00.2795117Z    Compiling proc-macro2 v1.0.107
+2026-12-30T23:52:00.5191732Z    Compiling unicode-ident v1.0.26
+2026-12-30T23:52:00.5573740Z    Compiling quote v1.0.47
+2026-12-30T23:52:02.3524728Z    Compiling libc v0.2.190
+2026-12-30T23:52:02.4951082Z    Compiling syn v3.0.6
+2026-12-30T23:52:12.1402664Z    Compiling syn v2.0.119
+2026-12-30T23:52:13.5001842Z    Compiling rustc-std-workspace-core v1.99.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-core)
+2026-12-30T23:52:13.5176453Z    Compiling alloc v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc)
+2026-12-30T23:52:15.9370530Z    Compiling rustc-std-workspace-alloc v1.99.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-alloc)
+2026-12-30T23:52:16.2732421Z    Compiling unwind v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/unwind)
+2026-12-30T23:52:16.2995805Z    Compiling gimli v0.34.0
+2026-12-30T23:52:18.2660741Z    Compiling memchr v2.8.3
+2026-12-30T23:52:18.6531069Z    Compiling adler2 v2.0.1
+2026-12-30T23:52:18.7057050Z    Compiling miniz_oxide v0.9.1
+2026-12-30T23:52:21.6801530Z    Compiling addr2line v0.27.1
+2026-12-30T23:52:21.9240171Z    Compiling panic_unwind v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_unwind)
+2026-12-30T23:52:21.9656450Z    Compiling std_detect v0.1.5 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std_detect)
+2026-12-30T23:52:22.1535697Z    Compiling panic_abort v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_abort)
+2026-12-30T23:52:22.1898230Z    Compiling hashbrown v0.17.1
+2026-12-30T23:52:22.6301566Z    Compiling cfg-if v1.0.4
+2026-12-30T23:52:22.6489275Z    Compiling rustc-demangle v0.1.28
+2026-12-30T23:52:28.8304827Z    Compiling rustc-literal-escaper v0.0.8
+2026-12-30T23:52:28.8915262Z    Compiling proc_macro v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/proc_macro)
+2026-12-30T23:52:30.1967615Z    Compiling cfg-if v1.0.5
+2026-12-30T23:52:31.1491947Z    Compiling serde_core v1.0.229
+2026-12-30T23:52:31.2294837Z    Compiling version_check v0.9.5
+2026-12-30T23:52:31.3461512Z    Compiling generic-array v0.14.7
+2026-12-30T23:52:31.7234677Z    Compiling zmij v1.0.23
+2026-12-30T23:52:31.7966873Z    Compiling serde_derive v1.0.229
+2026-12-30T23:52:31.8052985Z    Compiling log v0.4.34
+2026-12-30T23:52:31.8969510Z    Compiling regex-syntax v0.8.11
+2026-12-30T23:52:33.1861833Z    Compiling getrandom v0.2.17
+2026-12-30T23:52:33.2966935Z    Compiling aho-corasick v1.1.5
+2026-12-30T23:52:33.3455172Z    Compiling jobserver v0.1.35
+2026-12-30T23:52:33.5022490Z    Compiling shlex v2.0.1
+2026-12-30T23:52:33.5666401Z    Compiling find-msvc-tools v0.1.14
+2026-12-30T23:52:33.6548845Z    Compiling cc v1.6.0
+2026-12-30T23:52:34.1622397Z    Compiling regex-automata v0.4.18
+2026-12-30T23:52:35.0099839Z    Compiling typenum v1.20.1
+2026-12-30T23:52:36.4792115Z    Compiling rand_core v0.6.4
+2026-12-30T23:52:36.5577331Z    Compiling crypto-common v0.1.7
+2026-12-30T23:52:36.5999525Z    Compiling subtle v2.6.1
+2026-12-30T23:52:36.6598365Z    Compiling libm v0.2.16
+2026-12-30T23:52:36.8266506Z    Compiling crossbeam-epoch v0.9.21
+2026-12-30T23:52:38.1211377Z    Compiling winnow v1.0.4
+2026-12-30T23:52:38.3298533Z    Compiling toml_datetime v1.1.1+spec-1.1.0
+2026-12-30T23:52:38.4394988Z    Compiling crossbeam-deque v0.8.8
+2026-12-30T23:52:38.5018147Z    Compiling thiserror v2.0.21
+2026-12-30T23:52:38.5922414Z    Compiling prettyplease v0.2.37
+2026-12-30T23:52:38.6466114Z    Compiling same-file v1.0.6
+2026-12-30T23:52:38.6831474Z    Compiling walkdir v2.5.0
+2026-12-30T23:52:38.7501531Z    Compiling toml_parser v1.1.3+spec-1.1.0
+2026-12-30T23:52:39.0508672Z    Compiling thiserror-impl v2.0.21
+2026-12-30T23:52:39.6006098Z    Compiling heck v0.5.0
+2026-12-30T23:52:39.6737722Z    Compiling block-buffer v0.10.4
+2026-12-30T23:52:39.7377733Z    Compiling zerocopy v0.8.60
+2026-12-30T23:52:39.8492545Z    Compiling serde v1.0.229
+2026-12-30T23:52:39.9175099Z    Compiling serde_json v1.0.151
+2026-12-30T23:52:39.9240306Z    Compiling crossbeam-utils v0.8.23
+2026-12-30T23:52:40.0076832Z    Compiling digest v0.10.7
+2026-12-30T23:52:40.1090587Z    Compiling itoa v1.0.18
+2026-12-30T23:52:40.1779297Z    Compiling crc32fast v1.5.2
+2026-12-30T23:52:42.9547827Z    Compiling ppv-lite86 v0.2.21
+2026-12-30T23:52:43.1247608Z    Compiling bstr v1.14.0
+2026-12-30T23:52:43.1300685Z    Compiling cpufeatures v0.2.17
+2026-12-30T23:52:43.3491395Z    Compiling globset v0.4.22
+2026-12-30T23:52:43.6558604Z    Compiling sha2 v0.10.9
+2026-12-30T23:52:43.8235857Z    Compiling rand_chacha v0.3.1
+2026-12-30T23:52:43.9776236Z    Compiling serde_spanned v1.1.2
+2026-12-30T23:52:44.0175861Z    Compiling bitflags v2.13.2
+2026-12-30T23:52:44.1611757Z    Compiling siphasher v1.0.4
+2026-12-30T23:52:44.1832289Z    Compiling toml_writer v1.1.3+spec-1.1.0
+2026-12-30T23:52:44.2340747Z    Compiling phf_shared v0.11.3
+2026-12-30T23:52:44.2583889Z    Compiling toml v1.1.6+spec-1.1.0
+2026-12-30T23:52:44.2973029Z    Compiling sunrise-mod-surface v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-surface)
+2026-12-30T23:52:44.8894174Z    Compiling rand v0.8.8
+2026-12-30T23:52:45.2369643Z    Compiling ignore v0.4.35
+2026-12-30T23:52:47.9011281Z    Compiling sunrise-mod-source v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-source)
+2026-12-30T23:52:48.0220249Z    Compiling phf_generator v0.11.3
+2026-12-30T23:52:48.0871560Z    Compiling bytemuck_derive v1.12.1
+2026-12-30T23:52:48.6510587Z    Compiling bytemuck v1.25.2
+2026-12-30T23:52:48.7189779Z    Compiling sunrise-game-discovery v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-game-discovery)
+2026-12-30T23:52:48.8021653Z    Compiling phf_codegen v0.11.3
+2026-12-30T23:52:48.8409665Z    Compiling ar_archive_writer v0.5.5
+2026-12-30T23:52:49.2507146Z    Compiling psm v0.1.32
+2026-12-30T23:52:49.3062309Z    Compiling unicode_names2_generator v2.0.0
+2026-12-30T23:52:49.6215466Z    Compiling unicode_names2 v2.0.0
+2026-12-30T23:52:49.6990873Z    Compiling stacker v0.1.25
+2026-12-30T23:52:50.3474325Z    Compiling phf v0.11.3
+2026-12-30T23:52:50.4174485Z    Compiling sunrise-mod-api-gen v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-api-gen)
+2026-12-30T23:52:50.9820243Z    Compiling foldhash v0.2.0
+2026-12-30T23:52:51.0706010Z    Compiling spin v0.10.1
+2026-12-30T23:52:51.1509368Z    Compiling simd-adler32 v0.3.10
+2026-12-30T23:52:51.2481572Z    Compiling crc-fast v1.10.0
+2026-12-30T23:52:53.7158707Z    Compiling md-5 v0.10.6
+2026-12-30T23:52:53.8058239Z    Compiling equivalent v1.0.2
+2026-12-30T23:52:53.8295991Z    Compiling rustc-hash v2.1.3
+2026-12-30T23:52:53.8693263Z    Compiling sunrise-core v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-core)
+2026-12-30T23:53:08.7548921Z    Compiling indexmap v2.14.2
+2026-12-30T23:53:09.2335215Z    Compiling cfg_aliases v0.2.2
+2026-12-30T23:53:09.2547350Z    Compiling semver v1.0.28
+2026-12-30T23:53:09.3822558Z    Compiling rustc_version v0.4.1
+2026-12-30T23:53:10.3692408Z    Compiling zlib-rs v0.6.8
+2026-12-30T23:53:13.2307622Z    Compiling flate2 v1.1.10
+2026-12-30T23:53:13.5506344Z    Compiling once_cell v1.21.4
+2026-12-30T23:53:13.6505460Z    Compiling autocfg v1.5.1
+2026-12-30T23:53:13.8075060Z    Compiling num-traits v0.2.19
+2026-12-30T23:53:13.8577819Z    Compiling synstructure v0.14.0
+2026-12-30T23:53:14.6208996Z    Compiling zerofrom-derive v0.1.8
+2026-12-30T23:53:14.9198021Z    Compiling arrayvec v0.7.8
+2026-12-30T23:53:15.0312158Z    Compiling zerofrom v0.1.8
+2026-12-30T23:53:15.0780541Z    Compiling yoke-derive v0.8.4
+2026-12-30T23:53:15.4238932Z    Compiling stable_deref_trait v1.2.1
+2026-12-30T23:53:16.1214502Z    Compiling yoke v0.8.3
+2026-12-30T23:53:16.2044256Z    Compiling smallvec v1.16.2
+2026-12-30T23:53:16.3486945Z    Compiling glam v0.30.10
+2026-12-30T23:53:20.3599998Z    Compiling zerovec-derive v0.11.6
+2026-12-30T23:53:20.8514552Z    Compiling getrandom v0.4.3
+2026-12-30T23:53:20.9122223Z    Compiling anyhow v1.0.104
+2026-12-30T23:53:20.9951973Z    Compiling rustix v1.1.5
+2026-12-30T23:53:21.3083247Z    Compiling zerovec v0.11.8
+2026-12-30T23:53:21.6685486Z    Compiling sunrise-mod-runtime v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-runtime)
+2026-12-30T23:53:24.2485616Z    Compiling errno v0.3.14
+2026-12-30T23:53:24.3188541Z    Compiling bumpalo v3.20.3
+2026-12-30T23:53:24.4653775Z    Compiling rustc-hash v1.1.0
+2026-12-30T23:53:24.5011801Z    Compiling linux-raw-sys v0.12.1
+2026-12-30T23:53:25.2936445Z    Compiling zeroize v1.9.1
+2026-12-30T23:53:25.3787697Z    Compiling sunrise-mod-api-macros v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-api-macros)
+2026-12-30T23:53:25.8552640Z    Compiling zerocopy-derive v0.8.60
+2026-12-30T23:53:26.7757677Z    Compiling displaydoc v0.2.7
+2026-12-30T23:53:27.0704599Z    Compiling fnv v1.0.7
+2026-12-30T23:53:27.0971927Z    Compiling either v1.19.0
+2026-12-30T23:53:27.1886005Z    Compiling itertools v0.14.0
+2026-12-30T23:53:33.6571529Z    Compiling naga-types v30.0.1
+2026-12-30T23:53:33.7251307Z    Compiling zopfli v0.8.4
+2026-12-30T23:53:34.9262326Z    Compiling naga v30.0.1 (/home/runner/work/starling/starling/third_party/naga)
+2026-12-30T23:53:35.0125040Z    Compiling bit-vec v0.9.1
+2026-12-30T23:53:35.1557093Z    Compiling termcolor v1.4.1
+2026-12-30T23:53:35.4025980Z    Compiling typed-path v0.13.0
+2026-12-30T23:53:36.6922324Z    Compiling unicode-xid v0.2.6
+2026-12-30T23:53:36.7394236Z    Compiling unicode-width v0.2.2
+2026-12-30T23:53:36.8743165Z    Compiling codespan-reporting v0.13.1
+2026-12-30T23:53:37.4257672Z    Compiling pp-rs v0.2.1
+2026-12-30T23:53:38.3778060Z    Compiling zip v9.1.3
+2026-12-30T23:53:41.0925183Z    Compiling bit-set v0.10.0
+2026-12-30T23:53:41.1695716Z    Compiling prost-derive v0.14.4
+2026-12-30T23:53:41.9136702Z    Compiling half v2.7.1
+2026-12-30T23:53:42.8191822Z    Compiling spirv v0.4.0+sdk-1.4.341.0
+2026-12-30T23:54:11.8746176Z    Compiling tinystr v0.8.4
+2026-12-30T23:54:11.9632032Z    Compiling logos-codegen v0.15.1
+2026-12-30T23:54:12.0166688Z    Compiling writeable v0.6.4
+2026-12-30T23:54:12.1531182Z    Compiling litemap v0.8.3
+2026-12-30T23:54:12.2438647Z    Compiling bytes v1.12.1
+2026-12-30T23:54:13.0239214Z    Compiling prost v0.14.4
+2026-12-30T23:54:13.2051665Z    Compiling icu_locale_core v2.3.0
+2026-12-30T23:54:14.6792945Z    Compiling zerotrie v0.2.5
+2026-12-30T23:54:14.8955440Z    Compiling potential_utf v0.1.6
+2026-12-30T23:54:14.9629208Z    Compiling utf8_iter v1.0.4
+2026-12-30T23:54:15.0247623Z    Compiling icu_properties_data v2.3.0
+2026-12-30T23:54:15.0722395Z    Compiling beef v0.5.2
+2026-12-30T23:54:15.1198343Z    Compiling icu_normalizer_data v2.3.0
+2026-12-30T23:54:15.1689016Z    Compiling lazy_static v1.5.1
+2026-12-30T23:54:16.0341330Z    Compiling icu_collections v2.3.0
+2026-12-30T23:54:16.4286037Z    Compiling icu_provider v2.3.1
+2026-12-30T23:54:16.7611502Z    Compiling prost-types v0.14.4
+2026-12-30T23:54:17.3624083Z    Compiling logos-codegen v0.16.1
+2026-12-30T23:54:18.1579015Z    Compiling miette-derive v7.6.0
+2026-12-30T23:54:18.7242378Z    Compiling unicode-width v0.1.14
+2026-12-30T23:54:18.9586206Z    Compiling miette v7.6.0
+2026-12-30T23:54:19.2596398Z    Compiling logos-derive v0.16.1
+2026-12-30T23:54:19.4564891Z    Compiling logos-derive v0.15.1
+2026-12-30T23:54:25.6265260Z    Compiling foldhash v0.1.5
+2026-12-30T23:54:26.8192882Z    Compiling hashbrown v0.15.5
+2026-12-30T23:54:33.1671867Z    Compiling logos v0.15.1
+2026-12-30T23:54:33.2216801Z    Compiling icu_normalizer v2.3.0
+2026-12-30T23:54:33.8614910Z    Compiling icu_properties v2.3.0
+2026-12-30T23:54:34.8199888Z    Compiling logos v0.16.1
+2026-12-30T23:54:34.8674408Z    Compiling sunrise-assets v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-assets)
+2026-12-30T23:54:43.1904092Z    Compiling sunrise-mod-vocab v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-vocab)
+2026-12-30T23:54:44.8161788Z    Compiling libmimalloc-sys v0.1.49 (/home/runner/work/starling/starling/third_party/libmimalloc-sys)
+2026-12-30T23:54:44.8992981Z    Compiling io-lifetimes v2.0.4
+2026-12-30T23:54:44.9742583Z    Compiling fastrand v2.5.0
+2026-12-30T23:54:45.0608267Z    Compiling fixedbitset v0.5.7
+2026-12-30T23:54:45.2618175Z    Compiling tempfile v3.27.0
+2026-12-30T23:54:45.4161741Z    Compiling petgraph v0.8.3
+2026-12-30T23:54:49.1943649Z    Compiling prost-reflect v0.16.5
+2026-12-30T23:54:51.3395409Z    Compiling idna_adapter v1.2.2
+2026-12-30T23:54:51.3829179Z    Compiling protox-parse v0.9.0
+2026-12-30T23:54:52.5227513Z    Compiling miniz_oxide v0.8.9
+2026-12-30T23:54:53.3761798Z    Compiling fdeflate v0.3.7
+2026-12-30T23:54:53.8701391Z    Compiling regex v1.13.1
+2026-12-30T23:54:54.0584301Z    Compiling cty v0.2.2
+2026-12-30T23:54:54.0808555Z    Compiling percent-encoding v2.3.2
+2026-12-30T23:54:54.1826652Z    Compiling raw-window-handle v0.6.2
+2026-12-30T23:54:54.3443322Z    Compiling jni-sys-macros v0.4.1
+2026-12-30T23:54:54.5508640Z    Compiling rustversion v1.0.23
+2026-12-30T23:54:54.6448254Z    Compiling multimap v0.10.1
+2026-12-30T23:54:54.7013292Z    Compiling prost-build v0.14.4
+2026-12-30T23:54:55.2830732Z    Compiling jni-sys v0.4.1
+2026-12-30T23:54:55.4013235Z    Compiling form_urlencoded v1.2.2
+2026-12-30T23:54:55.7800917Z    Compiling png v0.18.1
+2026-12-30T23:54:57.2765267Z    Compiling protox v0.9.1
+2026-12-30T23:54:57.5433107Z    Compiling idna v1.1.0
+2026-12-30T23:54:58.6476139Z    Compiling base64 v0.22.1
+2026-12-30T23:54:58.9229569Z    Compiling jni-sys v0.3.1
+2026-12-30T23:54:58.9775897Z    Compiling io-extras v0.18.4
+2026-12-30T23:54:59.1820607Z    Compiling url v2.5.8
+2026-12-30T23:55:00.4058783Z    Compiling sunrise-perf-format v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-perf-format)
+2026-12-30T23:55:00.5663497Z    Compiling mimalloc v0.1.52
+2026-12-30T23:55:00.8190995Z    Compiling cobs v0.3.0
+2026-12-30T23:55:01.1746449Z    Compiling scopeguard v1.2.0
+2026-12-30T23:55:01.2031784Z    Compiling cap-primitives v3.4.6
+2026-12-30T23:55:02.1030637Z    Compiling postcard v1.1.3
+2026-12-30T23:55:02.2901806Z    Compiling sunrise-threads v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-threads)
+2026-12-30T23:55:03.4982894Z    Compiling fs-set-times v0.20.3
+2026-12-30T23:55:03.9031957Z    Compiling rustix-linux-procfs v0.1.1
+2026-12-30T23:55:04.0806127Z    Compiling sunrise-deflate v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-deflate)
+2026-12-30T23:55:04.6153462Z    Compiling inout v0.1.4
+2026-12-30T23:55:05.0554136Z    Compiling socket2 v0.6.5
+2026-12-30T23:55:05.4891867Z    Compiling android_system_properties v0.1.6
+2026-12-30T23:55:05.6101623Z    Compiling sunrise-system v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-system)
+2026-12-30T23:55:06.6912561Z    Compiling lz4_flex v0.14.0
+2026-12-30T23:55:06.9364202Z    Compiling ipnet v2.12.2
+2026-12-30T23:55:07.6915408Z    Compiling ambient-authority v0.0.2
+2026-12-30T23:55:07.8215324Z    Compiling maybe-owned v0.3.4
+2026-12-30T23:55:07.8976991Z    Compiling xxhash-rust v0.8.19
+2026-12-30T23:55:08.1541573Z    Compiling cap-std v3.4.6
+2026-12-30T23:55:08.2322890Z    Compiling getrandom v0.3.4
+2026-12-30T23:55:13.5216510Z    Compiling cipher v0.4.4
+2026-12-30T23:55:17.9738646Z    Compiling sha1 v0.10.7
+2026-12-30T23:55:18.1388273Z    Compiling ring v0.17.14
+2026-12-30T23:55:18.3109334Z    Compiling filetime v0.2.29
+2026-12-30T23:55:18.3960210Z    Compiling cap-fs-ext v3.4.6
+2026-12-30T23:55:18.5048456Z    Compiling tar v0.4.46
+2026-12-30T23:55:27.6020293Z    Compiling ndk-sys v0.6.0+11769913
+2026-12-30T23:55:28.0555831Z    Compiling rustls-pki-types v1.15.1
+2026-12-30T23:55:28.6395715Z    Compiling libloading v0.8.9
+2026-12-30T23:55:28.7473096Z    Compiling static_assertions v1.1.0
+2026-12-30T23:55:28.7701063Z    Compiling zune-core v0.4.12
+2026-12-30T23:55:28.8868907Z    Compiling simdutf8 v0.1.5
+2026-12-30T23:55:29.0196084Z    Compiling zune-jpeg v0.4.21
+2026-12-30T23:55:29.6611497Z    Compiling wgpu-types v30.0.1
+2026-12-30T23:55:35.5447517Z    Compiling sunrise-shader-api v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-shader-api)
+2026-12-30T23:55:46.3445923Z    Compiling sunrise-bench v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-bench)
+2026-12-30T23:55:49.7293920Z    Compiling os_pipe v1.2.3
+2026-12-30T23:55:49.8015120Z    Compiling untrusted v0.9.0
+2026-12-30T23:55:49.8478175Z    Compiling xz4rust v0.2.3
+2026-12-30T23:55:50.4418842Z    Compiling sunrise-world v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-world)
+2026-12-30T23:55:50.6940308Z    Compiling minisign-verify v0.3.0
+2026-12-30T23:55:51.7285566Z    Compiling sunrise-mod-package v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-package)
+2026-12-30T23:56:34.0032131Z    Compiling sunrise-game-data v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-game-data)
+2026-12-30T23:56:46.9811591Z    Compiling byteorder v1.5.0
+2026-12-30T23:56:47.0971552Z    Compiling sunrise-hooks v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-hooks)
+2026-12-30T23:56:47.7820001Z    Compiling pkg-config v0.3.34
+2026-12-30T23:56:48.0223732Z    Compiling ash v0.38.0+1.3.281
+2026-12-30T23:56:48.0701927Z    Compiling parking_lot_core v0.9.12
+2026-12-30T23:56:48.1334187Z    Compiling rustls v0.23.46
+2026-12-30T23:56:48.1985625Z    Compiling wayland-sys v0.31.11
+2026-12-30T23:56:48.2495650Z    Compiling rustls-webpki v0.103.16
+2026-12-30T23:56:49.6147496Z    Compiling webpki-roots v1.0.10
+2026-12-30T23:56:49.6706627Z    Compiling aes v0.8.4
+2026-12-30T23:56:50.0825110Z    Compiling toml_edit v0.25.15+spec-1.1.0
+2026-12-30T23:56:50.6149343Z    Compiling allocator-api2 v0.2.21
+2026-12-30T23:56:50.8304964Z    Compiling khronos-egl v6.0.0
+2026-12-30T23:56:50.8776212Z    Compiling thiserror v1.0.69
+2026-12-30T23:56:50.9965825Z    Compiling hashbrown v0.16.1
+2026-12-30T23:56:51.4329638Z    Compiling proc-macro-crate v3.5.0
+2026-12-30T23:56:51.6327131Z    Compiling sunrise-protocol v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-protocol)
+2026-12-30T23:57:07.7051921Z    Compiling webpki-roots v0.26.11
+2026-12-30T23:57:25.6074861Z    Compiling socks v0.3.4
+2026-12-30T23:57:25.8646530Z    Compiling dlib v0.5.3
+2026-12-30T23:57:25.9029391Z    Compiling lock_api v0.4.14
+2026-12-30T23:57:26.0233390Z    Compiling encoding_rs v0.8.42
+2026-12-30T23:57:26.0700662Z    Compiling wgpu-hal v30.0.1 (/home/runner/work/starling/starling/third_party/wgpu-hal)
+2026-12-30T23:57:26.1931509Z    Compiling presser v0.3.1
+2026-12-30T23:57:26.2454471Z    Compiling thiserror-impl v1.0.69
+2026-12-30T23:57:26.8682476Z    Compiling gpu-allocator v0.28.0
+2026-12-30T23:57:27.6019759Z    Compiling parking_lot v0.12.5
+2026-12-30T23:57:28.3696249Z    Compiling ureq v2.12.1
+2026-12-30T23:57:32.0529873Z    Compiling num_enum_derive v0.7.6
+2026-12-30T23:57:32.6847978Z    Compiling sunrise-platform v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-platform)
+2026-12-30T23:57:32.7139610Z    Compiling sunrise-items v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-items)
+2026-12-30T23:57:38.8646324Z    Compiling wgpu-naga-bridge v30.0.1
+2026-12-30T23:57:38.9317912Z    Compiling iana-time-zone v0.1.65
+2026-12-30T23:57:38.9781391Z    Compiling combine v4.6.8
+2026-12-30T23:57:41.5804653Z    Compiling ordered-float v5.5.0
+2026-12-30T23:57:41.7128680Z    Compiling jni-macros v0.22.4
+2026-12-30T23:57:41.7667622Z    Compiling glow v0.17.0
+2026-12-30T23:57:43.2170907Z    Compiling profiling v1.0.18
+2026-12-30T23:57:43.2386949Z    Compiling bitflags v1.3.2
+2026-12-30T23:57:43.2646666Z    Compiling renderdoc-sys v1.1.0
+2026-12-30T23:57:43.4438662Z    Compiling multiversion_no_op v1.0.0
+2026-12-30T23:57:46.0906535Z    Compiling simd_cesu8 v1.2.0
+2026-12-30T23:57:46.1419084Z    Compiling symphonia-core v0.5.5
+2026-12-30T23:57:55.4377531Z    Compiling chrono v0.4.45
+2026-12-30T23:57:56.7061973Z    Compiling sunrise-command v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-command)
+2026-12-30T23:57:57.4656831Z    Compiling num_enum v0.7.6
+2026-12-30T23:57:57.5001425Z    Compiling wgpu-core v30.0.1
+2026-12-30T23:57:57.6233873Z    Compiling sunrise-border v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-border)
+2026-12-30T23:57:57.9602068Z    Compiling jni v0.22.4
+2026-12-30T23:57:58.0106868Z    Compiling unicode-bidi v0.3.18
+2026-12-30T23:57:58.6483229Z    Compiling sunrise-java-properties v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-java-properties)
+2026-12-30T23:57:59.3536709Z    Compiling litrs v1.0.0
+2026-12-30T23:57:59.5887409Z    Compiling document-features v0.2.12
+2026-12-30T23:57:59.7902530Z    Compiling sunrise-server-files v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-server-files)
+2026-12-30T23:58:01.4590803Z    Compiling sunrise-level v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-level)
+2026-12-30T23:58:03.2916564Z    Compiling ndk v0.9.0
+2026-12-30T23:58:05.4595757Z    Compiling wgpu-core-deps-windows-linux-android v30.0.1
+2026-12-30T23:58:05.4823506Z    Compiling symphonia-metadata v0.5.5
+2026-12-30T23:58:06.4054282Z    Compiling wgpu v30.0.1
+2026-12-30T23:58:06.5958071Z    Compiling android-activity v0.6.1 (/home/runner/work/starling/starling/third_party/android-activity)
+2026-12-30T23:58:06.6561526Z    Compiling ndk-context v0.1.1 (/home/runner/work/starling/starling/third_party/ndk-context)
+2026-12-30T23:58:06.7121082Z    Compiling rayon-core v1.13.0
+2026-12-30T23:58:11.6198818Z    Compiling symphonia-utils-xiph v0.5.5
+2026-12-30T23:58:30.7693943Z    Compiling sunrise-glsl v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-glsl)
+2026-12-30T23:58:33.9401460Z    Compiling winit v0.30.13 (/home/runner/work/starling/starling/third_party/winit)
+2026-12-30T23:58:34.0496039Z    Compiling pin-project-lite v0.2.17
+2026-12-30T23:58:34.0782758Z    Compiling quick-error v2.0.1
+2026-12-30T23:58:34.1096683Z    Compiling tracing-core v0.1.36
+2026-12-30T23:58:34.5251707Z    Compiling android-properties v0.2.2
+2026-12-30T23:58:34.6289097Z    Compiling byteorder-lite v0.1.0
+2026-12-30T23:58:34.7623283Z    Compiling image-webp v0.2.4
+2026-12-30T23:58:36.5992642Z    Compiling tracing v0.1.44
+2026-12-30T23:58:36.7383579Z    Compiling sunrise-mod-pipeline v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-pipeline)
+2026-12-30T23:58:41.4921819Z    Compiling sunrise-mod-api v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-api)
+2026-12-30T23:58:41.6511554Z    Compiling ttf-parser v0.25.1
+2026-12-30T23:58:44.3508205Z    Compiling dpi v0.1.2
+2026-12-30T23:58:44.5279918Z    Compiling smol_str v0.2.2
+2026-12-30T23:58:44.6737757Z    Compiling cursor-icon v1.2.0
+2026-12-30T23:58:44.7193280Z    Compiling cesu8 v1.1.0
+2026-12-30T23:58:44.8398773Z    Compiling cpal v0.16.0
+2026-12-30T23:58:44.8476381Z    Compiling jni v0.21.1
+2026-12-30T23:58:46.1947706Z    Compiling rayon v1.12.0
+2026-12-30T23:58:47.3036161Z    Compiling owned_ttf_parser v0.25.1
+2026-12-30T23:58:47.5554455Z    Compiling sunrise-shaders v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-shaders)
+2026-12-30T23:58:47.7231710Z    Compiling symphonia-codec-vorbis v0.5.5
+2026-12-30T23:58:49.2029154Z    Compiling symphonia-format-ogg v0.5.5
+2026-12-30T23:58:50.2501696Z    Compiling sunrise-proxy v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-proxy)
+2026-12-30T23:58:51.0461298Z    Compiling sunrise-entity-data v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-entity-data)
+2026-12-30T23:58:51.2864872Z    Compiling sunrise-port-pack v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-port-pack)
+2026-12-30T23:58:51.4298261Z    Compiling fs4 v1.1.0
+2026-12-30T23:58:51.5151849Z    Compiling sunrise-render-core v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-render-core)
+2026-12-30T23:58:52.0085374Z    Compiling curve25519-dalek v4.1.3
+2026-12-30T23:58:52.0716614Z    Compiling mio v1.2.4
+2026-12-30T23:58:52.4791932Z    Compiling starling-pad-bridge v0.1.0 (/home/runner/work/starling/starling/crates/starling-pad-bridge)
+2026-12-30T23:58:52.5301785Z    Compiling dasp_sample v0.11.0
+2026-12-30T23:58:52.6384214Z    Compiling sunrise-connected v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-connected)
+2026-12-30T23:58:53.1522911Z    Compiling ab_glyph_rasterizer v0.1.10
+2026-12-30T23:58:53.2480132Z    Compiling color_quant v1.1.0
+2026-12-30T23:58:53.3984317Z    Compiling crc-catalog v2.5.0
+2026-12-30T23:58:53.4358378Z    Compiling zune-core v0.5.3
+2026-12-30T23:58:53.5900707Z    Compiling weezl v0.1.12
+2026-12-30T23:58:54.1235673Z    Compiling pxfm v0.1.30
+2026-12-30T23:59:00.6663398Z    Compiling pollster v0.4.0
+2026-12-30T23:59:00.7330066Z    Compiling num-derive v0.4.2
+2026-12-30T23:59:02.8089256Z    Compiling sunrise-render-shaderpack v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-render-shaderpack)
+2026-12-30T23:59:07.4045470Z    Compiling moxcms v0.8.1
+2026-12-30T23:59:16.5733889Z    Compiling gif v0.14.2
+2026-12-30T23:59:17.1118191Z    Compiling zune-jpeg v0.5.15
+2026-12-30T23:59:17.5274105Z    Compiling crc v3.4.0
+2026-12-30T23:59:17.6116269Z    Compiling ab_glyph v0.2.32
+2026-12-30T23:59:18.0274910Z    Compiling sunrise-optifine v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-optifine)
+2026-12-30T23:59:18.2825385Z    Compiling sunrise-sim v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-sim)
+2026-12-30T23:59:24.0722710Z    Compiling symphonia v0.5.5
+2026-12-30T23:59:33.4511800Z    Compiling sunrise-client-input v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-input)
+2026-12-30T23:59:37.2995140Z    Compiling sunrise-hdr v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-hdr)
+2026-12-30T23:59:38.6605877Z    Compiling sunrise-polytone v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-polytone)
+2026-12-30T23:59:43.2968441Z    Compiling sunrise-server-profiles-http v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-server-profiles-http)
+2026-12-30T23:59:45.0781428Z    Compiling sunrise-perf-overlay v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-perf-overlay)
+2026-12-30T23:59:45.2757315Z    Compiling sunrise-gameplay-common v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-gameplay-common)
+2026-12-30T23:59:45.4258015Z    Compiling sunrise-jar-fetch v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-jar-fetch)
+2026-12-30T23:59:46.9797913Z    Compiling hmac v0.12.1
+2026-12-30T23:59:47.0351532Z    Compiling universal-hash v0.5.1
+2026-12-30T23:59:47.0740916Z    Compiling sunrise-narrator v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-narrator)
+2026-12-30T23:59:47.9493552Z    Compiling twox-hash v2.1.5
+2026-12-30T23:59:48.0056790Z    Compiling opaque-debug v0.3.1
+2026-12-30T23:59:48.0291986Z    Compiling sunrise-addresses v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-addresses)
+2026-12-30T23:59:48.0525212Z    Compiling poly1305 v0.8.0
+2026-12-30T23:59:48.1424687Z    Compiling ruzstd v0.9.1
+2026-12-30T23:59:49.9275937Z    Compiling sunrise-client-render v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-render)
+2026-12-30T23:59:51.1787330Z warning: ambiguous glob re-exports
+2026-12-30T23:59:51.1788058Z    --> crates/sunrise-client-render/src/hud.rs:137:9
+2026-12-30T23:59:51.1788647Z     |
+2026-12-30T23:59:51.1791170Z 137 | pub use atlas::*;
+2026-12-30T23:59:51.1792228Z     |         ^^^^^^^^ the name `starling` in the type namespace is first re-exported here
+2026-12-30T23:59:51.1793017Z ...
+2026-12-30T23:59:51.1793447Z 153 | pub use batch::*;
+2026-12-30T23:59:51.1793954Z     |         -------- but the name `starling` in the type namespace is also re-exported here
+2026-12-30T23:59:51.1794444Z     |
+2026-12-30T23:59:51.1794756Z     = note: `#[warn(ambiguous_glob_reexports)]` on by default
+2026-12-30T23:59:51.1795038Z 
+2026-12-30T23:59:51.1891296Z warning: private item shadows public glob re-export
+2026-12-30T23:59:51.1894095Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:12
+2026-12-30T23:59:51.1894767Z     |
+2026-12-30T23:59:51.1895150Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2026-12-30T23:59:51.1895554Z     |            ^^^^^^^^^^^^
+2026-12-30T23:59:51.1895840Z     |
+2026-12-30T23:59:51.1896283Z note: the name `load_texture` in the value namespace is supposed to be publicly re-exported here
+2026-12-30T23:59:51.1896916Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:805:9
+2026-12-30T23:59:51.1897299Z     |
+2026-12-30T23:59:51.1897553Z 805 | pub use pack::*;
+2026-12-30T23:59:51.1897815Z     |         ^^^^^^^
+2026-12-30T23:59:51.1898102Z note: but the private item here shadows it
+2026-12-30T23:59:51.1898542Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:12
+2026-12-30T23:59:51.1898931Z     |
+2026-12-30T23:59:51.1899238Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2026-12-30T23:59:51.1899624Z     |            ^^^^^^^^^^^^
+2026-12-30T23:59:51.1899972Z     = note: `#[warn(hidden_glob_reexports)]` on by default
+2026-12-30T23:59:51.1900775Z 
+2026-12-30T23:59:51.1900949Z warning: private item shadows public glob re-export
+2026-12-30T23:59:51.1901412Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:26
+2026-12-30T23:59:51.1901808Z     |
+2026-12-30T23:59:51.1902126Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2026-12-30T23:59:51.1902525Z     |                          ^^^^^^^^^^
+2026-12-30T23:59:51.1902819Z     |
+2026-12-30T23:59:51.1903290Z note: the name `shader_dir` in the value namespace is supposed to be publicly re-exported here
+2026-12-30T23:59:51.1903893Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:805:9
+2026-12-30T23:59:51.1904284Z     |
+2026-12-30T23:59:51.1904510Z 805 | pub use pack::*;
+2026-12-30T23:59:51.1904763Z     |         ^^^^^^^
+2026-12-30T23:59:51.1905043Z note: but the private item here shadows it
+2026-12-30T23:59:51.1905466Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:26
+2026-12-30T23:59:51.1905857Z     |
+2026-12-30T23:59:51.1906164Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2026-12-30T23:59:51.1906539Z     |                          ^^^^^^^^^^
+2026-12-30T23:59:51.1906742Z 
+2026-12-30T23:59:51.1906909Z warning: private item shadows public glob re-export
+2026-12-30T23:59:51.1907352Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:38
+2026-12-30T23:59:51.1907726Z     |
+2026-12-30T23:59:51.1908024Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2026-12-30T23:59:51.1908402Z     |                                      ^^^^^^^^^^^
+2026-12-30T23:59:51.1908716Z     |
+2026-12-30T23:59:51.1909125Z note: the name `shader_file` in the value namespace is supposed to be publicly re-exported here
+2026-12-30T23:59:51.1909715Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:805:9
+2026-12-30T23:59:51.1910109Z     |
+2026-12-30T23:59:51.1910505Z 805 | pub use pack::*;
+2026-12-30T23:59:51.1910778Z     |         ^^^^^^^
+2026-12-30T23:59:51.1911059Z note: but the private item here shadows it
+2026-12-30T23:59:51.1911484Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:38
+2026-12-30T23:59:51.1911880Z     |
+2026-12-30T23:59:51.1912173Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2026-12-30T23:59:51.1912554Z     |                                      ^^^^^^^^^^^
+2026-12-30T23:59:51.1912770Z 
+2026-12-31T00:00:06.3317152Z warning: type `Mixer` is more private than the item `StreamPool::open`
+2026-12-31T00:00:06.3319313Z    --> crates/sunrise-client-render/src/audio/streams.rs:380:5
+2026-12-31T00:00:06.3320627Z     |
+2026-12-31T00:00:06.3321132Z 380 | /     pub fn open(
+2026-12-31T00:00:06.3321586Z 381 | |         &self,
+2026-12-31T00:00:06.3322067Z 382 | |         mixer: &Mutex<Mixer>,
+2026-12-31T00:00:06.3322589Z 383 | |         owner: &'static str,
+2026-12-31T00:00:06.3323067Z ...   |
+2026-12-31T00:00:06.3323485Z 386 | |         source: Box<dyn AudioStream>,
+2026-12-31T00:00:06.3324103Z 387 | |     ) -> Result<Arc<dyn AudioStreamSource>, AudioRefusal> {
+2026-12-31T00:00:06.3324981Z     | |_________________________________________________________^ method `StreamPool::open` is reachable at visibility `pub`
+2026-12-31T00:00:06.3325706Z     |
+2026-12-31T00:00:06.3326209Z note: but type `Mixer` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3326857Z    --> crates/sunrise-client-render/src/audio.rs:191:1
+2026-12-31T00:00:06.3327396Z     |
+2026-12-31T00:00:06.3327784Z 191 | struct Mixer {
+2026-12-31T00:00:06.3328200Z     | ^^^^^^^^^^^^
+2026-12-31T00:00:06.3328670Z     = note: `#[warn(private_interfaces)]` on by default
+2026-12-31T00:00:06.3329101Z 
+2026-12-31T00:00:06.3329514Z warning: type `Mixer` is more private than the item `StreamPool::reap`
+2026-12-31T00:00:06.3330226Z    --> crates/sunrise-client-render/src/audio/streams.rs:515:5
+2026-12-31T00:00:06.3331035Z     |
+2026-12-31T00:00:06.3331464Z 515 |     pub fn reap(&self, mixer: &Mutex<Mixer>) {
+2026-12-31T00:00:06.3332171Z     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `StreamPool::reap` is reachable at visibility `pub`
+2026-12-31T00:00:06.3332841Z     |
+2026-12-31T00:00:06.3333630Z note: but type `Mixer` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3334298Z    --> crates/sunrise-client-render/src/audio.rs:191:1
+2026-12-31T00:00:06.3334846Z     |
+2026-12-31T00:00:06.3335244Z 191 | struct Mixer {
+2026-12-31T00:00:06.3335670Z     | ^^^^^^^^^^^^
+2026-12-31T00:00:06.3335972Z 
+2026-12-31T00:00:06.3345658Z warning: type `gfx::arena::Page` is more private than the item `gfx::arena::starling::<impl gfx::arena::Arena>::keep_spare`
+2026-12-31T00:00:06.3347115Z    --> crates/sunrise-client-render/src/gfx/arena/starling.rs:73:5
+2026-12-31T00:00:06.3347771Z     |
+2026-12-31T00:00:06.3348324Z  73 |     pub fn keep_spare(&mut self, page: Page) -> Option<wgpu::Buffer> {
+2026-12-31T00:00:06.3349327Z     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `gfx::arena::starling::<impl gfx::arena::Arena>::keep_spare` is reachable at visibility `pub`
+2026-12-31T00:00:06.3350177Z     |
+2026-12-31T00:00:06.3350874Z note: but type `gfx::arena::Page` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3351597Z    --> crates/sunrise-client-render/src/gfx/arena.rs:152:1
+2026-12-31T00:00:06.3352156Z     |
+2026-12-31T00:00:06.3352547Z 152 | struct Page {
+2026-12-31T00:00:06.3352959Z     | ^^^^^^^^^^^
+2026-12-31T00:00:06.3353269Z 
+2026-12-31T00:00:06.3361773Z warning: type `CachedVariant` is more private than the item `build::Compiled::variants`
+2026-12-31T00:00:06.3363187Z    --> crates/sunrise-client-render/src/gfx/mod_pipelines/build.rs:252:5
+2026-12-31T00:00:06.3363882Z     |
+2026-12-31T00:00:06.3364325Z 252 |     pub variants: Vec<Option<CachedVariant>>,
+2026-12-31T00:00:06.3365090Z     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `build::Compiled::variants` is reachable at visibility `pub`
+2026-12-31T00:00:06.3365774Z     |
+2026-12-31T00:00:06.3366301Z note: but type `CachedVariant` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3367040Z    --> crates/sunrise-client-render/src/gfx/mod_pipelines.rs:165:1
+2026-12-31T00:00:06.3367627Z     |
+2026-12-31T00:00:06.3368043Z 165 | enum CachedVariant {
+2026-12-31T00:00:06.3368502Z     | ^^^^^^^^^^^^^^^^^^
+2026-12-31T00:00:06.3368829Z 
+2026-12-31T00:00:06.3400125Z warning: type `options_ui::Row` is more private than the item `native_game_rows`
+2026-12-31T00:00:06.3402217Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:388:1
+2026-12-31T00:00:06.3403565Z      |
+2026-12-31T00:00:06.3404332Z  388 | pub fn native_game_rows(s: &Settings) -> Vec<Row> {
+2026-12-31T00:00:06.3405482Z      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `native_game_rows` is reachable at visibility `pub`
+2026-12-31T00:00:06.3406150Z      |
+2026-12-31T00:00:06.3406703Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3407435Z     --> crates/sunrise-client-render/src/options_ui.rs:2437:1
+2026-12-31T00:00:06.3408000Z      |
+2026-12-31T00:00:06.3408388Z 2437 | enum Row {
+2026-12-31T00:00:06.3408787Z      | ^^^^^^^^
+2026-12-31T00:00:06.3409103Z 
+2026-12-31T00:00:06.3409638Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::native_game_page_rows`
+2026-12-31T00:00:06.3410819Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:433:1
+2026-12-31T00:00:06.3411773Z      |
+2026-12-31T00:00:06.3412282Z  433 | pub fn native_game_page_rows(s: &Settings) -> Vec<Row> {
+2026-12-31T00:00:06.3413197Z      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `options_ui::starling::native_game_page_rows` is reachable at visibility `pub`
+2026-12-31T00:00:06.3413993Z      |
+2026-12-31T00:00:06.3414515Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3415251Z     --> crates/sunrise-client-render/src/options_ui.rs:2437:1
+2026-12-31T00:00:06.3415824Z      |
+2026-12-31T00:00:06.3416221Z 2437 | enum Row {
+2026-12-31T00:00:06.3416605Z      | ^^^^^^^^
+2026-12-31T00:00:06.3416895Z 
+2026-12-31T00:00:06.3417415Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::gpu_driver_rows`
+2026-12-31T00:00:06.3418536Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:497:1
+2026-12-31T00:00:06.3419151Z      |
+2026-12-31T00:00:06.3419578Z  497 | pub fn gpu_driver_rows() -> Vec<Row> {
+2026-12-31T00:00:06.3420524Z      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `options_ui::starling::gpu_driver_rows` is reachable at visibility `pub`
+2026-12-31T00:00:06.3421279Z      |
+2026-12-31T00:00:06.3424232Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3431601Z     --> crates/sunrise-client-render/src/options_ui.rs:2437:1
+2026-12-31T00:00:06.3432261Z      |
+2026-12-31T00:00:06.3432651Z 2437 | enum Row {
+2026-12-31T00:00:06.3433060Z      | ^^^^^^^^
+2026-12-31T00:00:06.3433376Z 
+2026-12-31T00:00:06.3434107Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::<impl options_ui::OptionsUi>::cape_rows`
+2026-12-31T00:00:06.3435091Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:1015:5
+2026-12-31T00:00:06.3435720Z      |
+2026-12-31T00:00:06.3436158Z 1015 |     pub fn cape_rows(&self) -> Vec<Row> {
+2026-12-31T00:00:06.3437031Z      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `options_ui::starling::<impl options_ui::OptionsUi>::cape_rows` is reachable at visibility `pub`
+2026-12-31T00:00:06.3437895Z      |
+2026-12-31T00:00:06.3438431Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3439201Z     --> crates/sunrise-client-render/src/options_ui.rs:2437:1
+2026-12-31T00:00:06.3439762Z      |
+2026-12-31T00:00:06.3440157Z 2437 | enum Row {
+2026-12-31T00:00:06.3440720Z      | ^^^^^^^^
+2026-12-31T00:00:06.3441026Z 
+2026-12-31T00:00:06.3441662Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::<impl options_ui::OptionsUi>::skin_cloud_rows`
+2026-12-31T00:00:06.3442642Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:1145:5
+2026-12-31T00:00:06.3443238Z      |
+2026-12-31T00:00:06.3443706Z 1145 |     pub fn skin_cloud_rows(&self) -> Vec<Row> {
+2026-12-31T00:00:06.3444631Z      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `options_ui::starling::<impl options_ui::OptionsUi>::skin_cloud_rows` is reachable at visibility `pub`
+2026-12-31T00:00:06.3445504Z      |
+2026-12-31T00:00:06.3446033Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3446984Z     --> crates/sunrise-client-render/src/options_ui.rs:2437:1
+2026-12-31T00:00:06.3447596Z      |
+2026-12-31T00:00:06.3447975Z 2437 | enum Row {
+2026-12-31T00:00:06.3448360Z      | ^^^^^^^^
+2026-12-31T00:00:06.3448642Z 
+2026-12-31T00:00:06.3449228Z warning: type `options_ui::Row` is more private than the item `options_ui::pages::<impl options_ui::OptionsUi>::added_rows`
+2026-12-31T00:00:06.3450179Z     --> crates/sunrise-client-render/src/options_ui_pages.rs:135:5
+2026-12-31T00:00:06.3451120Z      |
+2026-12-31T00:00:06.3451595Z  135 |     pub fn added_rows(&self, page: usize) -> Vec<Row> {
+2026-12-31T00:00:06.3452818Z      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `options_ui::pages::<impl options_ui::OptionsUi>::added_rows` is reachable at visibility `pub`
+2026-12-31T00:00:06.3453816Z      |
+2026-12-31T00:00:06.3454817Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2026-12-31T00:00:06.3455749Z     --> crates/sunrise-client-render/src/options_ui.rs:2437:1
+2026-12-31T00:00:06.3473001Z      |
+2026-12-31T00:00:06.3473638Z 2437 | enum Row {
+2026-12-31T00:00:06.3474120Z      | ^^^^^^^^
+2026-12-31T00:00:06.3474442Z 
+2026-12-31T00:00:06.9963243Z warning: this lint expectation is unfulfilled
+2026-12-31T00:00:06.9964548Z    --> crates/sunrise-client-render/src/gfx/ray_scene.rs:136:14
+2026-12-31T00:00:06.9965130Z     |
+2026-12-31T00:00:06.9965713Z 136 |     #[expect(dead_code, reason = "spec #15624: shader packs' `trace` reads it next")]
+2026-12-31T00:00:06.9966403Z     |              ^^^^^^^^^
+2026-12-31T00:00:06.9966808Z     |
+2026-12-31T00:00:06.9967618Z     = note: spec #15624: shader packs' `trace` reads it next
+2026-12-31T00:00:06.9968263Z     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+2026-12-31T00:00:06.9968731Z 
+2026-12-31T00:02:11.1211802Z warning: `sunrise-client-render` (lib) generated 15 warnings
+2026-12-31T00:02:11.1212270Z    Compiling hkdf v0.12.4
+2026-12-31T00:02:31.2212407Z    Compiling lzma-rs v0.3.0
+2026-12-31T00:02:31.6817747Z    Compiling image v0.25.10
+2026-12-31T00:02:42.3668904Z    Compiling chacha20 v0.9.1
+2026-12-31T00:02:42.4305760Z    Compiling aead v0.5.2
+2026-12-31T00:02:42.4981935Z    Compiling sunrise-theme v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-theme)
+2026-12-31T00:02:42.8802975Z    Compiling chacha20poly1305 v0.10.1
+2026-12-31T00:02:42.9276186Z    Compiling starling-account v0.1.0 (/home/runner/work/starling/starling/crates/starling-account)
+2026-12-31T00:02:43.5379605Z    Compiling spake2 v0.4.0
+2026-12-31T00:02:46.7724123Z    Compiling sunrise-telemetry v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-telemetry)
+2026-12-31T00:02:50.5471684Z    Compiling sunrise-prepare v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-prepare)
+2026-12-31T00:02:59.9795895Z    Compiling sunrise-gameplay v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-gameplay)
+2026-12-31T00:03:00.1345253Z    Compiling sunrise-mod-render v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-render)
+2026-12-31T00:03:00.2782606Z    Compiling sunrise-client-gameplay v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-gameplay)
+2026-12-31T00:03:00.4376056Z    Compiling sunrise-mcp v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mcp)
+2026-12-31T00:03:00.7437291Z    Compiling if-addrs v0.15.0
+2026-12-31T00:03:01.1083607Z    Compiling sunrise-friends v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-friends)
+2026-12-31T00:03:06.0002506Z    Compiling sunrise-client-lib v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-lib)
+2026-12-31T00:03:11.2530473Z error[E0716]: temporary value dropped while borrowed
+2026-12-31T00:03:11.2531302Z     --> crates/sunrise-client-lib/../sunrise-client/src/android_control_ui.rs:5470:34
+2026-12-31T00:03:11.2534443Z      |
+2026-12-31T00:03:11.2535065Z 5464 |                         ui.centered_fit(
+2026-12-31T00:03:11.2535704Z      |                            ------------ borrow later used by call
+2026-12-31T00:03:11.2536245Z ...
+2026-12-31T00:03:11.2537028Z 5470 |                                 &crate::lang::get("starling.controls.message_hint")
+2026-12-31T00:03:11.2537626Z      |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^-
+2026-12-31T00:03:11.2538104Z      |                                  |                                                |
+2026-12-31T00:03:11.2538601Z      |                                  |                                                temporary value is freed at the end of this statement
+2026-12-31T00:03:11.2539177Z      |                                  creates a temporary value which is freed while still in use
+2026-12-31T00:03:11.2539642Z      |
+2026-12-31T00:03:11.2539993Z      = note: consider using a `let` binding to create a longer lived value
+2026-12-31T00:03:11.2540454Z 
+2026-12-31T00:03:13.6148553Z For more information about this error, try `rustc --explain E0716`.
+2026-12-31T00:03:13.6646537Z error: could not compile `sunrise-client-lib` (lib) due to 1 previous error
+2026-12-31T00:03:13.6647304Z warning: build failed, waiting for other jobs to finish...
+2026-12-31T00:03:44.6798589Z note: If the build failed due to a missing target, you can run this command:
+2026-12-31T00:03:44.6798947Z note: 
+2026-12-31T00:03:44.6799187Z note:     rustup target install aarch64-linux-android
+2026-12-31T00:03:44.6802642Z Traceback (most recent call last):
+2026-12-31T00:03:44.6811383Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 648, in <module>
+2026-12-31T00:03:44.6812002Z     main()
+2026-12-31T00:03:44.6812576Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 590, in main
+2026-12-31T00:03:44.6813449Z     build_library(args.profile, ndk, sdk, args.abi)
+2026-12-31T00:03:44.6814078Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 217, in build_library
+2026-12-31T00:03:44.6814654Z     run(*command, cwd=ROOT, env=env)
+2026-12-31T00:03:44.6815253Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 114, in run
+2026-12-31T00:03:44.6815889Z     subprocess.run([str(a) for a in args], check=True, **kwargs)
+2026-12-31T00:03:44.6816511Z   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/subprocess.py", line 571, in run
+2026-12-31T00:03:44.6817112Z     raise CalledProcessError(retcode, process.args,
+2026-12-31T00:03:44.6818119Z subprocess.CalledProcessError: Command '['cargo', 'ndk', '-t', 'arm64-v8a', '--platform', '26', 'build', '-Zbuild-std=std,panic_unwind', '--profile', 'quick', '-p', 'sunrise-android']' returned non-zero exit status 101.
+2026-12-31T00:03:44.6881741Z ##[error]Process completed with exit code 1.
+2026-12-31T00:03:44.6922835Z ##[group]Run rm -f "$RUNNER_TEMP/starling-debug.keystore"
+2026-12-31T00:03:44.6923191Z [36;1mrm -f "$RUNNER_TEMP/starling-debug.keystore"[0m
+2026-12-31T00:03:44.6982119Z shell: /usr/bin/bash -e {0}
+2026-12-31T00:03:44.6982335Z env:
+2026-12-31T00:03:44.6982498Z   CARGO_BUILD_JOBS: 2
+2026-12-31T00:03:44.6982787Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2026-12-31T00:03:44.6983118Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2026-12-31T00:03:44.6983350Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2026-12-31T00:03:44.6983585Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2026-12-31T00:03:44.6983803Z   SUNRISE_ANDROID_VERSION_CODE: 1000001
+2026-12-31T00:03:44.6984063Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-31T00:03:44.6984424Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-31T00:03:44.6984758Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-31T00:03:44.6985119Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-31T00:03:44.6985415Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-31T00:03:44.6985716Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-31T00:03:44.6986047Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-31T00:03:44.6986410Z   JAVA_HOME_25_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2026-12-31T00:03:44.6986707Z   RUSTUP_TOOLCHAIN: 1.99.1
+2026-12-31T00:03:44.6986904Z   CACHE_ON_FAILURE: false
+2026-12-31T00:03:44.6987090Z   CARGO_INCREMENTAL: 0
+2026-12-31T00:03:44.6987272Z ##[endgroup]
+2026-12-31T00:03:44.7132242Z Post job cleanup.
+2026-12-31T00:03:44.8286808Z (node:21354) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-31T00:03:44.8287402Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-31T00:03:44.8455353Z Post job cleanup.
+2026-12-31T00:03:44.9251925Z [command]/usr/bin/git version
+2026-12-31T00:03:44.9294204Z git version 2.56.1
+2026-12-31T00:03:44.9351393Z Temporarily overriding HOME='/home/runner/work/_temp/8460d5c7-8cd6-4814-b37c-7abaf9981017' before making global git config changes
+2026-12-31T00:03:44.9371325Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-31T00:03:44.9381371Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/starling/starling
+2026-12-31T00:03:44.9390683Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-31T00:03:44.9436134Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-31T00:03:44.9782621Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-31T00:03:44.9812628Z http.https://github.com/.extraheader
+2026-12-31T00:03:44.9821884Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-31T00:03:44.9866018Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-31T00:03:45.0161247Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-31T00:03:45.0193357Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-31T00:03:45.0596851Z Cleaning up orphan processes
+2026-12-31T00:03:45.0917692Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

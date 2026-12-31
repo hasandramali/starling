@@ -5461,13 +5461,14 @@ pub fn draw_hud_editor(
                             st_muted,
                             &crate::lang::get("starling.controls.quick_message"),
                         );
+                        let message_hint = crate::lang::get("starling.controls.message_hint");
                         ui.centered_fit(
                             Face::Mono,
                             10.0,
                             [wx + 20.0, body_y + 18.0, ww - 40.0, 20.0],
                             st_text,
                             if button.chat_message.is_empty() {
-                                &crate::lang::get("starling.controls.message_hint")
+                                &message_hint
                             } else {
                                 &button.chat_message
                             },
