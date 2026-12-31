@@ -190,6 +190,10 @@ pub struct Frame<'a> {
     /// over everything.
     pub debug_lines: &'a [[f32; 8]],
     pub debug_lines_on_top: &'a [[f32; 8]],
+    /// Optional loaded-block outlines, composited after world upscaling at twice its scale,
+    /// capped at native resolution. Kept out of temporal history and colour post-processing.
+    pub finder_lines: &'a [[f32; 8]],
+    pub finder_through_walls: bool,
     /// `DebugCrosshairRenderer`'s axes, camera relative like `debug_lines`:
     /// drawn after the hand at its projection, without the bob or fog.
     pub debug_crosshair: &'a [[f32; 8]],

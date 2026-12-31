@@ -34,6 +34,8 @@ pub(super) struct MobileControls {
     freecam: Option<utilities::Freecam>,
     finder: utilities::Finder,
     hub_mouse_down: bool,
+    zoom_sources: sunrise_core::fast_hash::FxHashSet<String>, // LOOKUP
+    pub zoom_progress: f32,
     frame_at: Option<Instant>,
     was_in_menu: Option<bool>,
     /// The options changed the touch settings since they were last written (`mobile_options_apply`).
@@ -622,10 +624,6 @@ impl crate::game::ClientGame<'_> {
             self.android_preset_typing(&out);
             return;
         }
-        if self.client.mobile.ui.floating_menu && self.client.mobile.ui.virtual_mouse {
-            self.android_virtual_touch(lp, t, events, id);
-            return;
-        }
         match self.android_aux_touch(lp, t, events, id) {
             Ok(true) => {
                 self.mobile_click_feedback();
@@ -1030,6 +1028,18 @@ impl crate::game::ClientGame<'_> {
         self.android_dispatch_custom_token(lp, token, down);
     }
 
+    fn mobile_zoom_edge(&mut self, source: &str, down: bool) {
+        if down {
+            self.client.mobile.zoom_sources.insert(source.to_owned());
+        } else {
+            self.client.mobile.zoom_sources.remove(source);
+        }
+        let held = !self.client.mobile.zoom_sources.is_empty();
+        let utilities = &mut self.client.mobile.controls.settings.utilities;
+        if utilities.enabled(Utility::Zoom) != held {
+            utilities.toggle(Utility::Zoom);
+        }
+    }
     fn mobile_toggle_utility(&mut self, kind: Utility) {
         self.client.mobile.controls.settings.utilities.toggle(kind);
         if kind == Utility::Freecam {
@@ -1052,7 +1062,9 @@ impl crate::game::ClientGame<'_> {
         let Some(kind) = self.client.mobile.controls.settings.utilities.bound(token) else {
             return false;
         };
-        if down && !repeat {
+        if kind == Utility::Zoom {
+            self.mobile_zoom_edge(token, down);
+        } else if down && !repeat {
             self.mobile_toggle_utility(kind);
         }
         true
@@ -1102,6 +1114,10 @@ impl crate::game::ClientGame<'_> {
         down: bool,
     ) {
         if let Some(kind) = Utility::from_token(name) {
+            if kind == Utility::Zoom {
+                self.mobile_zoom_edge(name, down);
+                return;
+            }
             if down && !self.pad_in_menu() {
                 self.mobile_toggle_utility(kind);
             }
@@ -2048,6 +2064,15 @@ impl crate::game::ClientGame<'_> {
                 }
                 InGameMenuAction::ToggleKeyboardResizesScreen => {
                     self.client.mobile.controls.settings.keyboard_resizes_screen ^= true;
+                    self.client.mobile.controls.settings.save()?;
+                }
+                InGameMenuAction::ToggleMovementControl => {
+                    self.client.mobile.controls.clear();
+                    self.client.mobile.controls.settings.movement_control ^= true;
+                    if self.client.mobile.controls.settings.movement_control {
+                        self.client.mobile.controls.settings.button_visibility
+                            [sunrise_client::android_controls::Control::Move as usize] = 1;
+                    }
                     self.client.mobile.controls.settings.save()?;
                 }
                 InGameMenuAction::ToggleManualButtons => {

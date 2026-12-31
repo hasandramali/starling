@@ -569,6 +569,8 @@ impl FrameInputs {
             outline_high_contrast: false,
             debug_lines: &[],
             debug_lines_on_top: &[],
+            finder_lines: &[],
+            finder_through_walls: true,
             debug_crosshair: &[],
             hud,
             glint_alpha: f.glint_alpha,

@@ -60,6 +60,7 @@ use section_gpu::{
     Part, SectionGpu, begin_shrink, decide_fade, forget_records, hold_fading, mark_fades,
 };
 use static_entity::{GpuStaticEntitySection, StaticEntityUniform};
+mod finder_overlay;
 pub mod outline;
 mod overlay;
 pub use border::BorderDraw;

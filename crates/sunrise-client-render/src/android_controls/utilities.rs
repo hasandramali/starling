@@ -237,6 +237,51 @@ impl Default for FinderOptions {
     }
 }
 impl FinderOptions {
+    /// Replace the previous built-in preset; preserve every custom target list.
+    pub fn refresh_builtin_profile(&mut self) {
+        let compact: String = self
+            .targets
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .collect();
+        if matches!(
+            compact.as_str(),
+            "*_ore,*ancient_debris" | "*ore,*ancient_debris"
+        ) {
+            self.change(UtilityOption::Ores);
+        }
+    }
+    /// Semantic colours take priority over the general outline colour, regardless of filter.
+    pub fn special_color(name: &str) -> Option<u32> {
+        let path = name.rsplit(':').next().unwrap_or(name);
+        if path == "spawner" || path == "trial_spawner" {
+            Some(0xffaa44ff)
+        } else if path.ends_with("ancient_debris") {
+            Some(0xffff66cc)
+        } else if path == "end_portal" || path == "end_portal_frame" {
+            Some(0xffff8800)
+        } else if path.ends_with("chest")
+            || path.ends_with("barrel")
+            || path.ends_with("shulker_box")
+            || matches!(
+                path,
+                "decorated_pot"
+                    | "chiseled_bookshelf"
+                    | "brewing_stand"
+                    | "hopper"
+                    | "dispenser"
+                    | "dropper"
+                    | "furnace"
+                    | "blast_furnace"
+                    | "smoker"
+                    | "crafter"
+            )
+        {
+            Some(0xff66ff66)
+        } else {
+            None
+        }
+    }
     pub fn radius(&self) -> i32 {
         i32::from(self.radius.clamp(8, 128))
     }
@@ -258,7 +303,7 @@ impl FinderOptions {
                     .unwrap_or(8)
             }
             UtilityOption::Containers => self.targets = "*chest,*barrel,*shulker_box".into(),
-            UtilityOption::Ores => self.targets = "*_ore,*ancient_debris".into(),
+            UtilityOption::Ores => self.targets = "*chest,*barrel,*shulker_box,spawner,trial_spawner,*ancient_debris,end_portal,end_portal_frame,decorated_pot,chiseled_bookshelf,brewing_stand,smoker,hopper,dispenser,dropper,*furnace,crafter".into(),
             UtilityOption::Shape => self.sphere ^= true,
             UtilityOption::ThroughWalls => self.through_walls ^= true,
             UtilityOption::Tracers => self.tracers ^= true,
@@ -383,16 +428,70 @@ impl Utilities {
     }
 }
 
+/// Fast camera magnification easing; releasing the hold returns to the exact unzoomed FOV.
+/// The interpolation weight is bounded so a frame hitch never overshoots either endpoint.
+pub fn smooth_zoom(progress: f32, held: bool, dt: f32) -> f32 {
+    let target = f32::from(held);
+    let rate = (dt * 22.0).clamp(0.0, 22.0);
+    // Stay gradual even below 22 FPS instead of snapping when dt * rate reaches one.
+    let next = progress + (target - progress) * rate / (1.0 + rate);
+    if (next - target).abs() < 0.001 {
+        target
+    } else {
+        next
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn held_zoom_eases_in_and_returns_fully_on_release() {
+        let mut progress = smooth_zoom(0.0, true, 1.0 / 60.0);
+        assert!(progress > 0.0 && progress < 1.0);
+        for _ in 0..30 {
+            progress = smooth_zoom(progress, true, 1.0 / 60.0);
+        }
+        assert_eq!(progress, 1.0);
+        progress = smooth_zoom(progress, false, 1.0 / 60.0);
+        assert!(progress > 0.0 && progress < 1.0);
+        for _ in 0..30 {
+            progress = smooth_zoom(progress, false, 1.0 / 60.0);
+        }
+        assert_eq!(progress, 0.0);
+        assert!(smooth_zoom(0.0, true, 0.1) < 1.0);
+        assert!(smooth_zoom(0.0, true, 2.0) < 1.0);
+    }
 
     #[test]
     fn finder_selectors_and_radius_respect_namespace_height_and_shape() {
         assert!(wildcard("*ore", "oreore"));
         assert!(wildcard("a*b*c", "abbc"));
         assert!(!wildcard("a*b*c", "abcx"));
+        assert_eq!(
+            FinderOptions::special_color("minecraft:spawner"),
+            Some(0xffaa44ff)
+        );
+        assert_eq!(
+            FinderOptions::special_color("minecraft:ancient_debris"),
+            Some(0xffff66cc)
+        );
+        assert_eq!(
+            FinderOptions::special_color("minecraft:ender_chest"),
+            Some(0xff66ff66)
+        );
+        assert_eq!(
+            FinderOptions::special_color("minecraft:end_portal"),
+            Some(0xffff8800)
+        );
+        assert_eq!(FinderOptions::special_color("minecraft:diamond_ore"), None);
         let mut finder = FinderOptions::default();
+        finder.targets = "*_ore, *ancient_debris".into();
+        finder.refresh_builtin_profile();
+        assert!(!finder.matches_name("minecraft:diamond_ore"));
+        assert!(finder.matches_name("minecraft:spawner"));
+        assert!(finder.matches_name("minecraft:ender_chest"));
         assert!(finder.matches_name("minecraft:ender_chest"));
         assert!(!finder.matches_name("minecraft:stone"));
         finder.targets = "example:crystal, *_ore".into();

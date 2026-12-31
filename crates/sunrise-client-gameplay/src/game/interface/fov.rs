@@ -46,9 +46,11 @@ impl ClientGame<'_> {
     /// The active utility magnification, independent of the player's saved FOV.
     pub(in crate::game) fn utility_zoom_factor(&self) -> f32 {
         #[cfg(target_os = "android")]
-        if self.utility_enabled(Utility::Zoom) {
-            return self.client.mobile.controls.settings.utilities.zoom_factor();
+        {
+            1.0 + (self.client.mobile.controls.settings.utilities.zoom_factor() - 1.0)
+                * self.client.mobile.zoom_progress
         }
+        #[cfg(not(target_os = "android"))]
         1.0
     }
 

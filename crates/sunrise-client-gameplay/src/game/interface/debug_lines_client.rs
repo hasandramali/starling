@@ -281,6 +281,15 @@ impl ClientGame<'_> {
                         );
                         let section = lines.pop().unwrap_or_default();
                         if path == "player_position" {
+                            #[cfg(target_os = "android")]
+                            if let Some(pos) = self.mobile_freecam_position() {
+                                lines.push(
+                                    sunrise_client::lang::get("starling.utility.freecam_position")
+                                        .replace("{x}", &java_number::format_fixed(pos[0], 3))
+                                        .replace("{y}", &java_number::format_fixed(pos[1], 3))
+                                        .replace("{z}", &java_number::format_fixed(pos[2], 3)),
+                                );
+                            }
                             d.group("position", lines);
                         } else {
                             d.group("position", [section]);

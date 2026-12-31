@@ -552,9 +552,12 @@ pub struct Settings {
     pub gyro_sensitivity: f32,
     pub attack_indicator_left: bool,
     pub dynamic_joystick: bool,
-    /// Manual movement and combat buttons; world touches only turn the view.
+    /// Disable world-touch attacks and use actions; independent of movement controls.
     #[serde(default = "default_true")]
     pub manual_buttons: bool,
+    /// Enable the built-in joystick / D-pad independently of tap interaction.
+    #[serde(default = "default_true")]
+    pub movement_control: bool,
     /// Fraction of the width, from the movement edge inward, where a dynamic
     /// joystick may start.
     pub dynamic_area_x: f32,
@@ -724,6 +727,7 @@ impl Default for Settings {
             attack_indicator_left: true,
             dynamic_joystick: false,
             manual_buttons: true,
+            movement_control: true,
             dynamic_area_x: 0.25,
             dynamic_area_y: 1.0,
             auto_jump: false,
@@ -1061,6 +1065,7 @@ impl Settings {
         {
             self.preset_name = self.preset_id.clone();
         }
+        self.utilities.finder.refresh_builtin_profile();
         self.joystick_style.sanitize();
         if self.floating_menu_pos == [0.44, 0.05] {
             self.floating_menu_pos = default_floating_pos();
@@ -2107,7 +2112,7 @@ impl Settings {
         }
     }
     pub fn visible(&self, c: Control) -> bool {
-        if c == Control::Move && self.manual_buttons {
+        if c == Control::Move && !self.movement_control {
             return false;
         }
         if self.control_style == ControlStyle::GoyControl && c != Control::Move {
@@ -2215,6 +2220,7 @@ mod tests {
         assert_eq!(restored.custom_buttons[0].key, "key.keyboard.unknown");
         let mut legacy = serde_json::to_value(&restored).unwrap();
         legacy.as_object_mut().unwrap().remove("manual_buttons");
+        legacy.as_object_mut().unwrap().remove("movement_control");
         legacy
             .as_object_mut()
             .unwrap()
@@ -2222,7 +2228,15 @@ mod tests {
         let restored: Settings = serde_json::from_value(legacy).unwrap();
         assert!(restored.manual_buttons);
         assert!(restored.keyboard_resizes_screen);
-        assert!(!restored.visible(Control::Move));
+        assert!(restored.movement_control);
+        assert!(restored.visible(Control::Move));
+        let mut settings = restored;
+        settings.movement_control = false;
+        assert!(!settings.visible(Control::Move));
+        settings.manual_buttons = false;
+        assert!(!settings.visible(Control::Move));
+        settings.movement_control = true;
+        assert!(settings.visible(Control::Move));
     }
 
     #[test]

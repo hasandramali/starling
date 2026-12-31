@@ -147,6 +147,7 @@ pub struct Renderer {
     pub(crate) overlay_hand: Option<wgpu::RenderPipeline>,
     pub(crate) overlay_hand_banner_pattern: Option<wgpu::RenderPipeline>,
     pub(crate) overlay_hand_glint: Option<wgpu::RenderPipeline>,
+    pub(super) finder_overlay: Option<finder_overlay::FinderOverlay>,
     pub(crate) debug_line_buffer: wgpu::Buffer,
     pub(crate) debug_line_capacity: u64,
     /// The terrain resources with the debug crosshair's projection

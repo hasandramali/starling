@@ -51,6 +51,8 @@ pub(in crate::gfx) fn frame(hud: &HudBatch) -> Frame<'_> {
         outline_high_contrast: false,
         debug_lines: &[],
         debug_lines_on_top: &[],
+        finder_lines: &[],
+        finder_through_walls: true,
         debug_crosshair: &[],
         hud,
         glint_alpha: 0.75,

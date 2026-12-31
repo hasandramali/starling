@@ -24,6 +24,7 @@ pub(super) struct Finder {
     total: usize,
     registry: usize,
     mask: Vec<bool>,
+    colors: Vec<Option<u32>>,
     // ORDER: farthest distance first; coordinates break ties deterministically.
     pending: std::collections::BinaryHeap<(i64, [i32; 3])>,
     matches: Vec<[i32; 3]>,
@@ -163,6 +164,14 @@ impl crate::game::ClientGame<'_> {
         }
     }
 
+    pub(in crate::game) fn mobile_freecam_position(&self) -> Option<[f64; 3]> {
+        self.client
+            .mobile
+            .freecam
+            .as_ref()
+            .map(|camera| camera.position)
+    }
+
     fn mobile_freecam_start(&mut self, lp: &crate::game::ClientTurn) {
         if self.client.mobile.freecam.is_none() {
             let view = &self.client.view;
@@ -215,6 +224,24 @@ impl crate::game::ClientGame<'_> {
     }
 
     pub(super) fn mobile_utility_frame(&mut self, lp: &crate::game::ClientTurn, dt: f32) {
+        let active = self.client.focused
+            && !self.pad_in_menu()
+            && !self.pause
+            && !self.client.mobile.ui.floating_menu
+            && self.client.mobile.controls.editor.is_none();
+        if !active {
+            self.client.mobile.zoom_sources.clear();
+        }
+        let held = active && !self.client.mobile.zoom_sources.is_empty();
+        self.client.mobile.zoom_progress = sunrise_client::android_controls::utilities::smooth_zoom(
+            self.client.mobile.zoom_progress,
+            held,
+            dt,
+        );
+        let utilities = &mut self.client.mobile.controls.settings.utilities;
+        if utilities.enabled(Utility::Zoom) != held {
+            utilities.toggle(Utility::Zoom);
+        }
         if lp.common.pl.player.is_none() || self.client.title.0.is_some() {
             if self.utility_enabled(Utility::Freecam) {
                 self.mobile_toggle_utility(Utility::Freecam);
@@ -309,6 +336,15 @@ impl crate::game::ClientGame<'_> {
                         registry
                             .state(BlockStateId(id as u32))
                             .is_some_and(|state| options.matches_name(&state.name))
+                    })
+                    .collect();
+            }
+            if changed {
+                finder.colors = (0..registry.len())
+                    .map(|id| {
+                        registry
+                            .state(BlockStateId(id as u32))
+                            .and_then(|state| FinderOptions::special_color(&state.name))
                     })
                     .collect();
             }
@@ -460,12 +496,18 @@ impl crate::game::ClientGame<'_> {
             {
                 continue;
             }
+            let color = finder
+                .colors
+                .get(chunk.block(x, y, z).0 as usize)
+                .copied()
+                .flatten()
+                .unwrap_or_else(|| options.argb());
             let min = point.map(|v| f64::from(v) - 0.002);
             let max = point.map(|v| f64::from(v) + 1.002);
             if options.through_walls {
-                lines.cuboid_on_top(min, max, options.argb(), 1.5);
+                lines.cuboid_on_top(min, max, color, 1.5);
             } else {
-                lines.cuboid(min, max, options.argb(), 1.5);
+                lines.cuboid(min, max, color, 1.5);
             }
             if options.tracers {
                 let start = std::array::from_fn(|i| {
@@ -474,7 +516,7 @@ impl crate::game::ClientGame<'_> {
                 let line = Line {
                     start,
                     end: point.map(|v| f64::from(v) + 0.5),
-                    color: options.argb(),
+                    color,
                     width: 1.0,
                 };
                 if options.through_walls {

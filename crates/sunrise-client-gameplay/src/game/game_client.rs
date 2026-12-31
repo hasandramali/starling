@@ -5375,10 +5375,32 @@ impl crate::game::ClientGame<'_> {
         // FishingHookRenderer's line, then DebugRenderer: chunk borders and
         // hitboxes (F3+G, F3+B).
         let mut lines = self.fishing_line(lp, alpha, size);
+        let g = self.debug_gizmos(lp, alpha as f32, camera.to_array());
         #[allow(unused_mut)]
-        let mut g = self.debug_gizmos(lp, alpha as f32, camera.to_array());
+        let mut finder = sunrise_client::gizmos::Gizmos::default();
         #[cfg(target_os = "android")]
-        self.mobile_finder_lines(lp, camera.to_array(), &mut g);
+        self.mobile_finder_lines(lp, camera.to_array(), &mut finder);
+        finder.lines.extend(finder.on_top);
+        let finder_lines = sunrise_client::gizmos::camera_relative(
+            &finder.lines,
+            camera.to_array(),
+            if view_roll == 0.0 {
+                sunrise_client::camera::view_matrix(view_yaw, view_pitch)
+            } else {
+                glam::Mat4::from_quat(self.camera_orientation(lp).conjugate())
+            },
+        );
+        #[cfg(target_os = "android")]
+        let finder_through_walls = self
+            .client
+            .mobile
+            .controls
+            .settings
+            .utilities
+            .finder
+            .through_walls;
+        #[cfg(not(target_os = "android"))]
+        let finder_through_walls = true;
         lines.extend(g.lines);
         let on_top = g.on_top;
         pr.lap("pr_debug");
@@ -5955,6 +5977,8 @@ impl crate::game::ClientGame<'_> {
             outline_high_contrast: self.client.settings.file.bool("highContrastBlockOutline"),
             debug_lines: &debug_lines,
             debug_lines_on_top: &debug_lines_on_top,
+            finder_lines: &finder_lines,
+            finder_through_walls,
             debug_crosshair: &debug_crosshair,
             hud: &hud,
             glint_alpha: self.client.glint_frame.alpha,

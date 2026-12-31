@@ -6,7 +6,10 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EditorDragKind {
     Move {
-        offset: [f32; 2],
+        /// Pointer at grab, in normalized screen coordinates.
+        start: [f32; 2],
+        /// Unmirrored center before cutout fitting, including the profile's position scale.
+        original: [f32; 2],
     },
     Resize {
         mask: u8,

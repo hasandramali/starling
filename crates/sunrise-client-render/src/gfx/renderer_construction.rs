@@ -2586,6 +2586,7 @@ impl Renderer {
             overlay_hand,
             overlay_hand_banner_pattern,
             overlay_hand_glint,
+            finder_overlay: None,
             debug_line_buffer,
             debug_line_capacity: 4096,
             crosshair_group,

@@ -555,6 +555,35 @@ impl Renderer {
             }
             None => (target_texture, view_target, self.output.frame.format),
         };
+        if !frame.finder_lines.is_empty() {
+            let (depth, world_size) = match &scaled {
+                Some((_, depth)) => (depth, self.world_post.size().unwrap_or(size)),
+                None => (&self.depth, size),
+            };
+            if self
+                .finder_overlay
+                .as_ref()
+                .is_none_or(|layer| layer.format != overlay_format)
+            {
+                self.finder_overlay = Some(finder_overlay::FinderOverlay::new(
+                    &self.device,
+                    overlay_format,
+                ));
+            }
+            self.finder_overlay.as_mut().unwrap().draw(
+                &self.device,
+                &self.queue,
+                &mut encoder,
+                &view_target,
+                depth,
+                world_size,
+                size,
+                view_proj,
+                frame.finder_lines,
+                frame.finder_through_walls,
+                self.output.frame.linear_light,
+            );
+        }
         let overlay = Overlay {
             hand_quads: hand_quads * u32::from(!pack_draws_hand && !hand_in_world),
             first_hand_vertex: match fg_made && frame_gen::generated_only() && self.hdr.is_some() {

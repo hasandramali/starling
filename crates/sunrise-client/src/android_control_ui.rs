@@ -203,6 +203,7 @@ pub enum InGameMenuAction {
     CycleJoystickArea,
     ToggleSplitTouch,
     ToggleManualButtons,
+    ToggleMovementControl,
     ToggleKeyboardResizesScreen,
     ToggleUtility(Utility),
     CycleUtilityZoom,
@@ -676,7 +677,7 @@ impl TouchUi {
             return false;
         }
         if self.floating_menu {
-            return controls.settings.virtual_mouse_enabled && !self.menu_direct_pointer;
+            return false;
         }
         if self.preset_dialog.is_some()
             || self.presets_modal_open
@@ -2727,7 +2728,11 @@ impl TouchUi {
                 for (index, kind) in Utility::ALL.into_iter().enumerate() {
                     let y = body_y + 52.0 + index as f32 * 78.0;
                     if inside([cx + 8.0, y + 40.0, 60.0, 24.0]) {
-                        return Some(InGameMenuAction::ToggleUtility(kind));
+                        return Some(if kind == Utility::Zoom {
+                            InGameMenuAction::Close
+                        } else {
+                            InGameMenuAction::ToggleUtility(kind)
+                        });
                     }
                     if inside([cx + 76.0, y + 40.0, cw - 118.0, 24.0]) {
                         self.utility_binding = Some(kind);
@@ -2856,6 +2861,9 @@ impl TouchUi {
 
                 if inside([cx, body_y + 476., cw, 46.]) {
                     return Some(InGameMenuAction::ToggleKeyboardResizesScreen);
+                }
+                if inside([cx, body_y + 530., cw, 46.]) {
+                    return Some(InGameMenuAction::ToggleMovementControl);
                 }
                 if inside([cx, body_y + 422., cw, 46.]) {
                     return Some(InGameMenuAction::ToggleManualButtons);
@@ -3244,7 +3252,7 @@ impl TouchUi {
         let tab_slide = (1.0 - tab_ease) * 14.0;
         let content_height = match self.hub_tab {
             0 => 502.0,
-            1 => 538.0,
+            1 => 592.0,
             2 => 470.0,
             3 => 350.0,
             5 => 52.0 + Utility::ALL.len() as f32 * 78.0 + UtilityOption::ALL.len() as f32 * 44.0,
@@ -3335,7 +3343,9 @@ impl TouchUi {
                         9.0,
                         toggle,
                         if enabled { accent_fg } else { text_c },
-                        &crate::lang::get(if enabled {
+                        &crate::lang::get(if kind == Utility::Zoom {
+                            "starling.utility.hold"
+                        } else if enabled {
                             "starling.utility.on"
                         } else {
                             "starling.utility.off"
@@ -3859,6 +3869,14 @@ impl TouchUi {
                     &crate::lang::get("starling.controls.keyboard_resizes_screen"),
                     &crate::lang::get("starling.controls.keyboard_resizes_screen_hint"),
                     Some(settings.keyboard_resizes_screen),
+                    None,
+                );
+                draw_toggle_row(
+                    &mut ui,
+                    body_y + 530.,
+                    &crate::lang::get("starling.controls.movement_control"),
+                    &crate::lang::get("starling.controls.movement_control_hint"),
+                    Some(settings.movement_control),
                     None,
                 );
             }
@@ -7473,13 +7491,14 @@ pub fn touch_hud_editor(
                             ));
                         }
                     }
-                    EditorDragKind::Move { offset } => {
+                    EditorDragKind::Move { start, original } => {
                         let aspect = tc.aspect();
-                        let mut center = [point[0] - offset[0], point[1] - offset[1]];
+                        let mut delta = [point[0] - start[0], point[1] - start[1]];
                         if tc.settings.left_handed {
-                            center[0] = 1.0 - center[0];
+                            delta[0] = -delta[0];
                         }
-                        if tc.settings.snap_to_grid {
+                        let mut center = [original[0] + delta[0], original[1] + delta[1]];
+                        if tc.settings.snap_to_grid && delta != [0.0; 2] {
                             center = center.map(|v| (v * 40.0).round() / 40.0);
                         }
                         let mode_idx = tc.settings.mode.index();
@@ -8768,10 +8787,28 @@ pub fn touch_hud_editor(
                 push_undo_snapshot(&mut ed, &tc.settings);
                 ed.selected_custom = Some(i);
                 ed.selected = None;
+                let btn = &mut tc.settings.custom_buttons[i];
+                if btn.scale_origins.is_none() {
+                    btn.scale_origins = Some(std::array::from_fn(|m| btn.scale_origin(m)));
+                }
                 ed.active_drag = Some((
                     id,
                     EditorDragKind::Move {
-                        offset: [point[0] - pl.center[0], point[1] - pl.center[1]],
+                        start: point,
+                        original: {
+                            let btn = &tc.settings.custom_buttons[i];
+                            let mode = tc.settings.mode.index();
+                            let raw = btn.layouts[mode].center;
+                            if tc.settings.control_style == ControlStyle::GoyControl {
+                                let anchor = btn.scale_origin(mode);
+                                std::array::from_fn(|axis| {
+                                    anchor[axis]
+                                        + (raw[axis] - anchor[axis]) * tc.settings.button_scale
+                                })
+                            } else {
+                                raw
+                            }
+                        },
                     },
                 ));
                 tc.clicked = true;
@@ -8796,7 +8833,10 @@ pub fn touch_hud_editor(
                 ed.active_drag = Some((
                     id,
                     EditorDragKind::Move {
-                        offset: [point[0] - pl.center[0], point[1] - pl.center[1]],
+                        start: point,
+                        original: tc.settings.layouts[tc.settings.mode.index()]
+                            [tc.settings.slot(c)]
+                        .center,
                     },
                 ));
                 tc.clicked = true;
@@ -8815,6 +8855,74 @@ pub fn touch_hud_editor(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn editor_drag_does_not_accumulate_cutout_shift_with_scaled_or_mirrored_buttons() {
+        use crate::android_controls::{
+            ControlStyle, CustomButton, EditorDragKind, TouchControls, layout::Placement,
+        };
+        let atlas = HudAtlas::boot();
+        for mirrored in [false, true] {
+            let mut controls = TouchControls::default();
+            controls.viewport(1280, 720);
+            controls.safe_insets(1280, 720, [80, 0, 0, 0]);
+            controls.settings.control_style = ControlStyle::GoyControl;
+            controls.settings.fit_cutout = true;
+            controls.settings.avoid_cutout = true;
+            controls.settings.left_handed = mirrored;
+            controls.settings.button_scale = 0.75;
+            let original = [0.25, 0.65];
+            let mut button = CustomButton::new("key.keyboard.w".into(), 0);
+            button.layouts = [Placement::new(original[0], original[1], 0.1); 3];
+            button.scale_origins = Some([[0.0, 1.0]; 3]);
+            controls.settings.custom_buttons.push(button);
+            let start = controls.custom_placement(0).center;
+            controls.open_editor();
+            let editor = controls.editor.as_mut().unwrap();
+            editor.selected = None;
+            editor.selected_custom = Some(0);
+            let scaled_original = [original[0] * 0.75, 1.0 + (original[1] - 1.0) * 0.75];
+            editor.active_drag = Some((
+                77,
+                EditorDragKind::Move {
+                    start,
+                    original: scaled_original,
+                },
+            ));
+            let mut batch = HudBatch::new(
+                [1280, 720],
+                crate::hud::GuiScale {
+                    requested: 0,
+                    unicode: false,
+                },
+            );
+            touch_hud_editor(&mut controls, &mut batch, &atlas, 77, start, false, false);
+            assert_eq!(
+                controls.settings.custom_buttons[0].layouts[0].center[0],
+                original[0]
+            );
+            assert!(
+                controls
+                    .custom_placement(0)
+                    .center
+                    .iter()
+                    .zip(start)
+                    .all(|(&a, b)| (a - b).abs() < 0.000001)
+            );
+            let shifted = [start[0] + 0.03, start[1]];
+            touch_hud_editor(&mut controls, &mut batch, &atlas, 77, shifted, false, false);
+            let expected = if mirrored { 0.21 } else { 0.29 };
+            assert!(
+                (controls.settings.custom_buttons[0].layouts[0].center[0] - expected).abs()
+                    < 0.00001
+            );
+            touch_hud_editor(&mut controls, &mut batch, &atlas, 77, start, false, false);
+            assert_eq!(
+                controls.settings.custom_buttons[0].layouts[0].center[0],
+                original[0]
+            );
+        }
+    }
+
     #[test]
     fn keyboard_pan_keeps_the_logical_cursor_visible_and_restores_the_menu() {
         assert_eq!(keyboard_pan(true, 120.0, 400.0, 150.0), 0.0);
@@ -9190,7 +9298,8 @@ mod tests {
         // Chat/inventory restore it after gameplay without changing the saved preference.
         assert!(ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
         ui.floating_menu = true;
-        assert!(ui.compute_virtual_mouse_visibility(&controls, false, false, true, true));
+        assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, true));
+        assert!(!ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
         ui.floating_menu = false;
         assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, false));
         // Explicit Mouse toggles survive all screen/capture changes.
