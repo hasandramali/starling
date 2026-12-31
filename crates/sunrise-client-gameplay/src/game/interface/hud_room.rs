@@ -70,7 +70,9 @@ impl ClientGame<'_> {
         &self,
         lp: &crate::game::ClientTurn,
     ) -> [bool; 2] {
-        if self.overlay_holds_view() {
+        if self.overlay_holds_view()
+            || self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam)
+        {
             [false; 2]
         } else {
             self.hands_to_render(lp)

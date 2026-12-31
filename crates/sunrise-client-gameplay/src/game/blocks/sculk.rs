@@ -80,8 +80,13 @@ impl ClientGame<'_> {
             .map(|_| self.darkness_blend(self.common.clock.fraction() as f32))
     }
     /// `LightmapRenderStateExtractor`: (brightness taken off the gamma
-    /// option, the pulsing light scale).
+    /// option, the pulsing light scale). Android's Fullbright and AntiBlind utilities
+    /// suppress these visual darkness contributions without removing potion effects.
     pub fn darkness_lighting(&self, lp: &crate::game::ClientTurn, partial: f32) -> (f32, f32) {
+        use sunrise_client::android_controls::utilities::Utility;
+        if self.utility_enabled(Utility::Fullbright) || self.utility_enabled(Utility::AntiBlind) {
+            return (0.0, 0.0);
+        }
         let scale = self.darkness_effect_scale();
         let modifier = self.darkness_blend(partial) * scale;
         let pulse = ((self.visual_ticks(lp) as f32 - partial) * std::f32::consts::PI * 0.025)
@@ -97,8 +102,12 @@ impl ClientGame<'_> {
     }
 
     /// `LightmapRenderStateExtractor`: the night vision effect's intensity
-    /// (`GameRenderer.nightVisionScale`), or conduit power's water vision.
+    /// (`GameRenderer.nightVisionScale`), or conduit power's water vision. Android's
+    /// optional Fullbright utility supplies full night vision to rendering only.
     pub fn night_vision_intensity(&self, lp: &crate::game::ClientTurn, partial: f32) -> f32 {
+        if self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Fullbright) {
+            return 1.0;
+        }
         use mod_api::client::fog::FogType;
         if let Some(e) = lp.common.pl.potion_effects.get("night_vision") {
             // `GameRenderer.nightVisionScale`: the one shared computation, so this

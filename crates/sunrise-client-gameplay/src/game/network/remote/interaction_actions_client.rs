@@ -679,19 +679,26 @@ impl crate::game::ClientGame<'_> {
         lp: &mut crate::game::ClientTurn,
         attempt: mod_api::InteractionAttempt,
     ) {
+        if self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam) {
+            return;
+        }
         self.with_interaction_swing_scope(|game| game.remote_use_inner(lp, attempt));
     }
     #[sunrise_mod_api_macros::replaceable]
     pub fn remote_start_attack(&mut self, lp: &mut crate::game::ClientTurn) -> bool {
         // An agent's `attack ID` checks its entity against the pick its click is taken with,
         // and its click on another target is dropped before it acts.
-        if self.agent_attack_click_refused(lp) {
+        if self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam)
+            || self.agent_attack_click_refused(lp)
+        {
             return false;
         }
         self.with_interaction_swing_scope(|game| game.remote_start_attack_inner(lp))
     }
     #[sunrise_mod_api_macros::replaceable]
     pub fn remote_continue_attack(&mut self, lp: &mut crate::game::ClientTurn, down: bool) {
+        let down = down
+            && !self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam);
         self.with_interaction_swing_scope(|game| game.remote_continue_attack_inner(lp, down));
     }
     /// `MultiPlayerGameMode.releaseUsingItem`: sends `RELEASE_USE_ITEM` and

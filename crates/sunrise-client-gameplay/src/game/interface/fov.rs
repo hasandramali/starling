@@ -8,6 +8,7 @@
 mod camera_tests;
 
 use crate::game::ClientGame;
+use sunrise_client::android_controls::utilities::Utility;
 use sunrise_core::position::BlockPos;
 use sunrise_gameplay_common::game::item_abilities::ItemAbilitiesGameExt1 as _;
 use sunrise_gameplay_common::game::player_identity::PlayerIdentityGameExt1 as _;
@@ -29,6 +30,28 @@ fn valid_fov_modifier(modifier: f32, fallback: f32) -> f32 {
 }
 
 impl ClientGame<'_> {
+    /// Android's opt-in view utilities; other platforms keep the vanilla path.
+    pub(in crate::game) fn utility_enabled(&self, kind: Utility) -> bool {
+        #[cfg(target_os = "android")]
+        {
+            self.client.mobile.controls.settings.utilities.enabled(kind)
+        }
+        #[cfg(not(target_os = "android"))]
+        {
+            let _ = kind;
+            false
+        }
+    }
+
+    /// The active utility magnification, independent of the player's saved FOV.
+    pub(in crate::game) fn utility_zoom_factor(&self) -> f32 {
+        #[cfg(target_os = "android")]
+        if self.utility_enabled(Utility::Zoom) {
+            return self.client.mobile.controls.settings.utilities.zoom_factor();
+        }
+        1.0
+    }
+
     /// `Player.isScoping`: the active use began with a spyglass.
     pub(in crate::game) fn scoping(&self, lp: &crate::game::ClientTurn) -> bool {
         lp.common.pl.using.is_some()
@@ -55,10 +78,16 @@ impl ClientGame<'_> {
     }
     /// `options.fovEffectScale`.
     pub(in crate::game::client_side) fn fov_effect_scale(&self) -> f32 {
+        if self.utility_enabled(Utility::NoFov) {
+            return 0.0;
+        }
         self.client.settings.file.double("fovEffectScale") as f32
     }
     /// `options.screenEffectScale` (Distortion Effects).
     pub(in crate::game) fn screen_effect_scale(&self) -> f32 {
+        if self.utility_enabled(Utility::NoNausea) {
+            return 0.0;
+        }
         self.client.settings.file.double("screenEffectScale") as f32
     }
     /// `LocalPlayer.getEffectBlendFactor(NAUSEA, partial)`: 0 without the effect.
@@ -67,7 +96,9 @@ impl ClientGame<'_> {
         lp: &crate::game::ClientTurn,
         partial: f32,
     ) -> f32 {
-        if lp.common.pl.potion_effects.get("nausea").is_none() {
+        if self.utility_enabled(Utility::NoNausea)
+            || lp.common.pl.potion_effects.get("nausea").is_none()
+        {
             return 0.0;
         }
         let fx = &self.client.screen_fx;
@@ -239,7 +270,8 @@ impl ClientGame<'_> {
             FogType::Atmospheric => CameraFluid::None,
         }
     }
-    /// `Camera.calculateFov` with `modifyFovBasedOnDeathOrFluid`.
+    /// `Camera.calculateFov` with `modifyFovBasedOnDeathOrFluid`. Android's optional zoom
+    /// narrows the validated result after the native hook without changing the saved FOV.
     pub fn fov_degrees(&self, lp: &crate::game::ClientTurn, partial: f32, camera: [f64; 3]) -> f32 {
         let vanilla = self.client.view.calculate_fov(
             partial,
@@ -251,10 +283,16 @@ impl ClientGame<'_> {
         );
         let mut degrees = vanilla;
         self.native_compute_fov(lp, partial, camera, &mut degrees);
-        if degrees.is_finite() && (1.0..=179.0).contains(&degrees) {
+        let degrees = if degrees.is_finite() && (1.0..=179.0).contains(&degrees) {
             degrees
         } else {
             vanilla
+        };
+        let zoom = self.utility_zoom_factor();
+        if zoom > 1.0 {
+            (degrees / zoom).clamp(1.0, 179.0)
+        } else {
+            degrees
         }
     }
     /// How many times the view is magnified right now: the player's field of
@@ -311,14 +349,21 @@ impl ClientGame<'_> {
         )
     }
     /// The pose `GameRenderer.renderLevel` multiplies into the projection:
-    /// `bobHurt`, then `bobView` with the View Bobbing option.
+    /// `bobHurt`, then `bobView` with the View Bobbing option. Android's optional
+    /// NoHurtCam removes the hurt component; NoBob independently disables view bobbing.
     #[sunrise_mod_api_macros::replaceable]
     pub fn bob_matrix(&self, lp: &crate::game::ClientTurn, partial: f32) -> glam::Mat4 {
+        if self.utility_enabled(Utility::Freecam) {
+            return glam::Mat4::IDENTITY;
+        }
         let Some(cam) = self.camera_subject(lp) else {
             return glam::Mat4::IDENTITY;
         };
         let state = BobState {
-            living: cam.hurt.map(|h| h.bob(partial)),
+            living: cam
+                .hurt
+                .filter(|_| !self.utility_enabled(Utility::NoHurtCam))
+                .map(|h| h.bob(partial)),
             player: cam.avatar_bob.map(|avatar| {
                 (
                     avatar.backwards_interpolated_walk_distance(partial),

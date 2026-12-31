@@ -547,6 +547,9 @@ impl crate::game::ClientGame<'_> {
         lp: &crate::game::ClientTurn,
         stick: Option<[f32; 2]>,
     ) -> Option<f32> {
+        if self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam) {
+            return None;
+        }
         let r = self.client.remote.as_ref()?;
         let [left, forward] = stick?;
         let keys = [Action::Forward, Action::Left, Action::Back, Action::Right];

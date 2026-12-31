@@ -5,6 +5,7 @@
 //! Extra desktop keys, a touch keyboard and menu scrolling on Android.
 use super::input_trace::InputOrigin;
 use super::*;
+use sunrise_client::android_controls::utilities::Utility;
 use sunrise_client::{
     android_control_keyboard::Output,
     android_control_ui::{Action, Gesture},
@@ -14,6 +15,7 @@ use sunrise_gameplay_common::game::held_items::HeldItemsGameExt1 as _;
 use sunrise_gameplay_common::game::pick_ray::PickRayGameExt1 as _;
 use winit::event::{Touch, TouchPhase};
 mod mobile_platform;
+mod utilities;
 
 #[derive(Default)]
 pub(super) struct MobileControls {
@@ -29,6 +31,9 @@ pub(super) struct MobileControls {
     pub loaded: bool,
     /// Menu translation in GUI pixels while the virtual cursor approaches the IME.
     pub keyboard_pan: f32,
+    freecam: Option<utilities::Freecam>,
+    finder: utilities::Finder,
+    hub_mouse_down: bool,
     frame_at: Option<Instant>,
     was_in_menu: Option<bool>,
     /// The options changed the touch settings since they were last written (`mobile_options_apply`).
@@ -147,6 +152,45 @@ impl crate::game::ClientGame<'_> {
         event: &winit::event::KeyEvent,
     ) -> bool {
         use winit::keyboard::{KeyCode, PhysicalKey};
+        if self.client.mobile.ui.utility_target_edit {
+            if event.state == ElementState::Pressed {
+                let output = match event.physical_key {
+                    PhysicalKey::Code(KeyCode::Backspace) => Some(Output::Backspace),
+                    PhysicalKey::Code(KeyCode::Enter) => Some(Output::Enter),
+                    PhysicalKey::Code(KeyCode::Escape) => Some(Output::Close),
+                    _ => event
+                        .text
+                        .as_ref()
+                        .map(|text| Output::Text(text.to_string())),
+                };
+                if let Some(output) = output {
+                    self.android_preset_typing(&output);
+                }
+            }
+            return true;
+        }
+        if let PhysicalKey::Code(key) = event.physical_key {
+            if self.client.mobile.ui.custom_input_picker
+                == sunrise_client::android_controls::PickerStep::None
+            {
+                self.client.mobile.ui.utility_binding = None;
+            }
+            if self.client.mobile.ui.utility_binding.is_some()
+                && event.state == ElementState::Pressed
+                && !event.repeat
+                && let Some(token) = sunrise_client::keybinds::key_name(key)
+            {
+                self.android_custom_token_tap(lp, token);
+                return true;
+            }
+            if !self.pad_in_menu()
+                && !self.client.mobile.ui.floating_menu
+                && self.client.mobile.controls.editor.is_none()
+                && self.mobile_utility_key(key, event.state == ElementState::Pressed, event.repeat)
+            {
+                return true;
+            }
+        }
         if event.state != ElementState::Pressed {
             return false;
         }
@@ -155,6 +199,9 @@ impl crate::game::ClientGame<'_> {
                 == winit::keyboard::Key::Named(winit::keyboard::NamedKey::BrowserBack)
         {
             if mobile_platform::active() {
+                if self.client.mobile.ui.utility_target_edit {
+                    self.android_preset_typing(&Output::Close);
+                }
                 mobile_platform::hide();
                 return true;
             }
@@ -304,6 +351,9 @@ impl crate::game::ClientGame<'_> {
         } else {
             0.
         };
+        if self.client.mobile.ui.utility_target_edit && !self.client.mobile.ui.floating_menu {
+            self.android_preset_typing(&Output::Close);
+        }
         self.android_poll_keyboard(lp);
         let now = Instant::now();
         let dt = self
@@ -456,6 +506,7 @@ impl crate::game::ClientGame<'_> {
             }
         }
         self.touch_gyro(lp);
+        self.mobile_utility_frame(lp, dt);
     }
     pub(in crate::game) fn mobile_draw(&self, lp: &crate::game::ClientTurn, b: &mut HudBatch) {
         use sunrise_client::android_control_ui as ui;
@@ -569,6 +620,10 @@ impl crate::game::ClientGame<'_> {
                     .keyboard_touch(&mut b, &self.client.gui.atlas, p)
         {
             self.android_preset_typing(&out);
+            return;
+        }
+        if self.client.mobile.ui.floating_menu && self.client.mobile.ui.virtual_mouse {
+            self.android_virtual_touch(lp, t, events, id);
             return;
         }
         match self.android_aux_touch(lp, t, events, id) {
@@ -699,9 +754,8 @@ impl crate::game::ClientGame<'_> {
             self.client.settings.sensitivity as f32,
             self.client.settings.invert_x,
             self.client.settings.invert_y,
-            // Sunrise retired its mods' zoom (`native_zoom`): mods scale turning through
-            // `CalculatePlayerTurn` now, which a touch's turn doesn't go through.
-            1.0,
+            // Utility zoom scales touch look as well as the rendered field of view.
+            1.0 / self.utility_zoom_factor(),
         );
         if self.client.mobile.ui.virtual_mouse {
             let speed = self
@@ -763,6 +817,9 @@ impl crate::game::ClientGame<'_> {
     fn android_toggle_keyboard(&mut self, lp: &mut crate::game::ClientTurn) {
         if mobile_platform::active() || self.client.touch.wanted || crate::android::ime_height() > 0
         {
+            if self.client.mobile.ui.utility_target_edit {
+                self.android_preset_typing(&Output::Close);
+            }
             mobile_platform::hide();
             self.client.touch.wanted = false;
             self.android_keyboard(lp, false);
@@ -771,7 +828,18 @@ impl crate::game::ClientGame<'_> {
         }
     }
     fn android_show_keyboard(&mut self, lp: &mut crate::game::ClientTurn) {
-        if self.client.mobile.controls.editor.is_some() {
+        if self.client.mobile.ui.utility_target_edit {
+            mobile_platform::show(
+                &self
+                    .client
+                    .mobile
+                    .controls
+                    .settings
+                    .utilities
+                    .finder
+                    .targets,
+            );
+        } else if self.client.mobile.controls.editor.is_some() {
             let text = sunrise_client::android_control_ui::editor_keyboard_text(
                 &self.client.mobile.controls,
             );
@@ -962,11 +1030,62 @@ impl crate::game::ClientGame<'_> {
         self.android_dispatch_custom_token(lp, token, down);
     }
 
+    fn mobile_toggle_utility(&mut self, kind: Utility) {
+        self.client.mobile.controls.settings.utilities.toggle(kind);
+        if kind == Utility::Freecam {
+            self.client.mobile.freecam = None;
+        }
+        if kind == Utility::BlockFinder {
+            self.client.mobile.finder.invalidate();
+        }
+        self.client.settings.touch = self.client.mobile.controls.settings.clone();
+        if let Err(error) = self.client.mobile.controls.settings.save() {
+            log::warn!("Utility settings: {error}");
+        }
+    }
+
+    /// Utility bindings own both edges in gameplay, and repeats never retoggle them.
+    fn mobile_utility_key(&mut self, key: KeyCode, down: bool, repeat: bool) -> bool {
+        let Some(token) = sunrise_client::keybinds::key_name(key) else {
+            return false;
+        };
+        let Some(kind) = self.client.mobile.controls.settings.utilities.bound(token) else {
+            return false;
+        };
+        if down && !repeat {
+            self.mobile_toggle_utility(kind);
+        }
+        true
+    }
+
     pub(super) fn android_custom_token_tap(
         &mut self,
         lp: &mut crate::game::ClientTurn,
         token: &str,
     ) {
+        if let Some(kind) = self.client.mobile.ui.utility_binding.take() {
+            if sunrise_client::keybinds::key_code(token).is_some() {
+                let binding = if matches!(token, "key.keyboard.escape" | "key.keyboard.backspace") {
+                    None
+                } else {
+                    Some(token)
+                };
+                self.client
+                    .mobile
+                    .controls
+                    .settings
+                    .utilities
+                    .bind(kind, binding);
+                self.client.settings.touch = self.client.mobile.controls.settings.clone();
+                if let Err(error) = self.client.mobile.controls.settings.save() {
+                    log::warn!("Utility binding: {error}");
+                }
+            }
+            self.client.mobile.ui.custom_input_picker =
+                sunrise_client::android_controls::PickerStep::None;
+            self.client.mobile.ui.floating_menu = true;
+            return;
+        }
         self.android_custom_token_edge(lp, token, true);
         if token != "mouse.virtual.toggle"
             && token != "mouse.scroll.up"
@@ -982,6 +1101,12 @@ impl crate::game::ClientGame<'_> {
         name: &str,
         down: bool,
     ) {
+        if let Some(kind) = Utility::from_token(name) {
+            if down && !self.pad_in_menu() {
+                self.mobile_toggle_utility(kind);
+            }
+            return;
+        }
         if let Some(message) = name.strip_prefix("chat:") {
             if down && self.client.title.0.is_none() && lp.common.pl.player.is_some() {
                 self.handle_chat_input(lp, message);
@@ -1160,6 +1285,9 @@ impl crate::game::ClientGame<'_> {
         let Some(key) = sunrise_client::keybinds::key_code(name) else {
             return;
         };
+        if !self.pad_in_menu() && self.mobile_utility_key(key, down, false) {
+            return;
+        }
         if down {
             self.client.mobile.custom_keys.insert(key);
             self.client.physical_keys.insert(key);
@@ -1416,6 +1544,9 @@ impl crate::game::ClientGame<'_> {
                 .ui
                 .sync_viewport_cursor(&mut self.client.cursor, [b.width, b.height]);
         }
+        if self.client.mobile.ui.floating_menu && self.client.captured {
+            self.capture(lp, false);
+        }
         let want = self.client.mobile.ui.compute_virtual_mouse_visibility(
             &self.client.mobile.controls,
             in_menu,
@@ -1428,7 +1559,7 @@ impl crate::game::ClientGame<'_> {
         }
         self.client.mobile.keyboard_pan = 0.0;
         if want
-            && in_menu
+            && (in_menu || self.client.mobile.ui.floating_menu)
             && self.client.screen != Screen::Chat
             && let Some(frame) = self.renderer_full_gui_frame()
         {
@@ -1439,6 +1570,7 @@ impl crate::game::ClientGame<'_> {
                 // Leave room for the pointer tip above the keyboard; logical cursor coordinates
                 // stay unchanged, so clicking still reaches the item drawn under that tip.
                 self.client.mobile.keyboard_pan = sunrise_client::android_control_ui::keyboard_pan(
+                    self.client.mobile.controls.settings.keyboard_resizes_screen,
                     self.client.cursor.1 + top,
                     batch.height,
                     keyboard,
@@ -1850,6 +1982,74 @@ impl crate::game::ClientGame<'_> {
                     self.client.mobile.controls.settings.attack_button_look ^= true;
                     self.client.mobile.controls.settings.save()?;
                 }
+                InGameMenuAction::ToggleUtility(kind) => {
+                    self.mobile_toggle_utility(kind);
+                }
+                InGameMenuAction::ConfigureUtility(option) => {
+                    use sunrise_client::android_controls::utilities::UtilityOption;
+                    match option {
+                        UtilityOption::Targets => {
+                            self.client.mobile.ui.utility_target_edit = true;
+                            mobile_platform::show(
+                                &self
+                                    .client
+                                    .mobile
+                                    .controls
+                                    .settings
+                                    .utilities
+                                    .finder
+                                    .targets,
+                            );
+                        }
+                        UtilityOption::FreecamSpeed => self
+                            .client
+                            .mobile
+                            .controls
+                            .settings
+                            .utilities
+                            .cycle_freecam_speed(),
+                        UtilityOption::Rescan => self.client.mobile.finder.invalidate(),
+                        other => self
+                            .client
+                            .mobile
+                            .controls
+                            .settings
+                            .utilities
+                            .finder
+                            .change(other),
+                    }
+                    self.client.mobile.controls.settings.save()?;
+                }
+                InGameMenuAction::CycleUtilityZoom => {
+                    self.client.mobile.controls.settings.utilities.cycle_zoom();
+                    self.client.mobile.controls.settings.save()?;
+                }
+                InGameMenuAction::AddUtilityButton(kind) => {
+                    let controls = &mut self.client.mobile.controls;
+                    let index = controls.settings.custom_buttons.len();
+                    let mut button = sunrise_client::android_controls::CustomButton::new(
+                        kind.metadata().0.into(),
+                        index,
+                    );
+                    button.custom_label = sunrise_client::lang::get(kind.metadata().1);
+                    for layout in &mut button.layouts {
+                        layout.use_goy_style = controls.settings.control_style
+                            == sunrise_client::android_controls::ControlStyle::GoyControl;
+                    }
+                    controls.settings.custom_buttons.push(button);
+                    controls.settings.save()?;
+                    controls.open_editor();
+                    if let Some(editor) = &mut controls.editor {
+                        editor.selected = None;
+                        editor.selected_custom = Some(index);
+                    }
+                    self.client.mobile.ui.floating_menu = false;
+                    self.android_sync_pointer(lp);
+                }
+                InGameMenuAction::ToggleKeyboardResizesScreen => {
+                    self.client.mobile.controls.settings.keyboard_resizes_screen ^= true;
+                    self.client.mobile.controls.settings.save()?;
+                }
                 InGameMenuAction::ToggleManualButtons => {
                     self.client.mobile.controls.clear();
                     self.client.mobile.controls.settings.manual_buttons ^= true;
@@ -2231,6 +2431,36 @@ impl crate::game::ClientGame<'_> {
     /// Both naming dialogs (the editor's save-as and the hub's copy) type here
     /// instead of showing a keyboard inside the dialog.
     fn android_preset_typing(&mut self, out: &Output) -> bool {
+        if self.client.mobile.ui.utility_target_edit {
+            let targets = &mut self
+                .client
+                .mobile
+                .controls
+                .settings
+                .utilities
+                .finder
+                .targets;
+            match out {
+                Output::Text(text) => targets.extend(
+                    text.chars()
+                        .filter(|c| !c.is_control())
+                        .take(256usize.saturating_sub(targets.chars().count())),
+                ),
+                Output::Backspace => {
+                    targets.pop();
+                }
+                Output::Enter | Output::Close => {
+                    self.client.mobile.ui.utility_target_edit = false;
+                    mobile_platform::hide();
+                    if let Err(error) = self.client.mobile.controls.settings.save() {
+                        log::warn!("Save finder: {error}");
+                    }
+                }
+                _ => {}
+            }
+            self.client.settings.touch = self.client.mobile.controls.settings.clone();
+            return true;
+        }
         if self.android_label_typing(out) {
             if sunrise_client::android_control_ui::output_dismisses(out) {
                 mobile_platform::hide();
@@ -2502,7 +2732,11 @@ impl crate::game::ClientGame<'_> {
         // only by its thin scrollbar or a Scroll Wheel button (#preview, poarthy 03/12).
         let scrolled = self.client.mobile.ui.take_relative_scroll() / 18.0;
         if scrolled != 0.0 {
-            if self.client.screen == Screen::Options {
+            if self.client.mobile.ui.floating_menu {
+                let ui = &mut self.client.mobile.ui;
+                ui.hub_scroll =
+                    (ui.hub_scroll - scrolled * 30.0).clamp(0.0, ui.hub_max_scroll.get().max(0.0));
+            } else if self.client.screen == Screen::Options {
                 self.client.chat_ui.options.finger_scroll_at(
                     &self.client.settings,
                     (b.width, b.height),
@@ -2552,7 +2786,7 @@ impl crate::game::ClientGame<'_> {
         }
         // A hold presses the right button and its lift lets it go (`relative_hold`): the moves
         // between drag with it. The release comes even after the screen closed.
-        let in_menu = self.pad_in_menu();
+        let in_menu = self.pad_in_menu() || self.client.mobile.ui.floating_menu;
         if let Some(down) = self.client.mobile.ui.relative_hold(in_menu) {
             self.android_virtual_button(lp, events, MouseButton::Right, down);
         }
@@ -2569,7 +2803,7 @@ impl crate::game::ClientGame<'_> {
         };
         self.android_virtual_button(lp, events, button, true);
         self.android_virtual_button(lp, events, button, false);
-        if !right {
+        if !right && !self.client.mobile.ui.floating_menu {
             self.touch_field_click();
             if self.on_text_field(lp) == Some(true) {
                 self.android_show_keyboard(lp);
@@ -2587,7 +2821,10 @@ impl crate::game::ClientGame<'_> {
         button: MouseButton,
         down: bool,
     ) {
-        if matches!(self.client.screen, Screen::Inventory | Screen::Creative) {
+        if !self.client.mobile.ui.floating_menu
+            && !self.client.mobile.hub_mouse_down
+            && matches!(self.client.screen, Screen::Inventory | Screen::Creative)
+        {
             if let Err(e) = self.android_custom_mouse(lp, button, down) {
                 log::warn!("Virtual mouse button: {e}");
             }

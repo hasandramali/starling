@@ -64,6 +64,8 @@ impl crate::game::ClientGame<'_> {
         x: f64,
         y: f64,
     ) {
+        let zoom = f64::from(self.utility_zoom_factor());
+        let (x, y) = (x / zoom, y / zoom);
         self.client.tutorial.mouse(x, y);
         self.apply_player_turn(lp, x, y);
     }

@@ -53,3 +53,6 @@
 .vs/
 /.android-patch/
 /benchmarks/**/*.hzperf
+
+# Local reference checkout.
+/LiquidBounce/

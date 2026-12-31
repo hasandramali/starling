@@ -197,6 +197,10 @@ impl crate::game::ClientGame<'_> {
         self.save_when_focus_leaves(&event);
         #[cfg(target_os = "android")]
         self.sync_interface_cursor(lp, self.touch_size());
+        #[cfg(target_os = "android")]
+        if self.mobile_hub_mouse(lp, event_loop, id, &event) {
+            return;
+        }
         if self.touch_event(lp, event_loop, id, &event) {
             return;
         }

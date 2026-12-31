@@ -372,6 +372,8 @@ impl crate::game::ClientGame<'_> {
                 }
             }
         }
+        #[cfg(target_os = "android")]
+        self.mobile_freecam_view(lp, &mut view);
         self.client.view = view;
         Some((
             glam::DVec3::from_array(view.position),
@@ -795,6 +797,10 @@ impl crate::game::ClientGame<'_> {
         mut xo: f64,
         mut yo: f64,
     ) {
+        #[cfg(target_os = "android")]
+        if self.mobile_freecam_turn(lp, xo, yo) {
+            return;
+        }
         if lp.common.pl.player.is_some()
             && mod_api::__private::listened(mod_api::HookId::PlayerTurn)
         {

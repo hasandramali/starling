@@ -773,6 +773,9 @@ impl crate::game::ClientGame<'_> {
             if yaw == 0.0 && pitch == 0.0 {
                 return;
             }
+            if self.mobile_freecam_turn(lp, f64::from(yaw / 0.15), f64::from(pitch / 0.15)) {
+                return;
+            }
             let mut turn = sunrise_client::mouse::Rotation {
                 x_rot: lp.common.pl.pitch,
                 y_rot: lp.common.pl.yaw,

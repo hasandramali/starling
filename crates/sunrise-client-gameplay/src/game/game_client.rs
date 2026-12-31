@@ -5375,7 +5375,10 @@ impl crate::game::ClientGame<'_> {
         // FishingHookRenderer's line, then DebugRenderer: chunk borders and
         // hitboxes (F3+G, F3+B).
         let mut lines = self.fishing_line(lp, alpha, size);
-        let g = self.debug_gizmos(lp, alpha as f32, camera.to_array());
+        #[allow(unused_mut)]
+        let mut g = self.debug_gizmos(lp, alpha as f32, camera.to_array());
+        #[cfg(target_os = "android")]
+        self.mobile_finder_lines(lp, camera.to_array(), &mut g);
         lines.extend(g.lines);
         let on_top = g.on_top;
         pr.lap("pr_debug");
@@ -5421,6 +5424,9 @@ impl crate::game::ClientGame<'_> {
         // screen does not hide it: vanilla checks the HUD and the game mode, not the screen.
         let outline_hit = self
             .block_outline_hit(lp)
+            .filter(|_| {
+                !self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam)
+            })
             // Starling: a touch that hides it.
             .filter(|_| !self.touch_hides_outline())
             .filter(|h| {
@@ -5766,7 +5772,12 @@ impl crate::game::ClientGame<'_> {
         }
         pr.lap("pr_screen_end");
         let mut weather = std::mem::take(&mut scratch.weather);
-        if !title && self.can_have_weather(lp) && self.client.settings.sunrise.weather {
+        if !title
+            && self.can_have_weather(lp)
+            && self.client.settings.sunrise.weather
+            && !self
+                .utility_enabled(sunrise_client::android_controls::utilities::Utility::NoWeather)
+        {
             sunrise_level::spans::time("weather", || {
                 self.weather_geometry_into(lp, camera, alpha, &mut weather, &mut scratch.snow)
             });

@@ -1,0 +1,440 @@
+//! Optional client view utilities. All start disabled and leave the player's video options intact.
+use serde::{Deserialize, Serialize};
+
+/// Discriminants are persisted in the settings array: append variants without reordering them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(usize)]
+pub enum Utility {
+    Fullbright,
+    Zoom,
+    NoBob,
+    NoHurtCam,
+    NoFov,
+    NoFog,
+    NoWeather,
+    NoNausea,
+    AntiBlind,
+    Freecam,
+    BlockFinder,
+    ChunkBorders,
+    Hitboxes,
+    NoVignette,
+}
+
+impl Utility {
+    pub const ALL: [Self; 14] = [
+        Self::Fullbright,
+        Self::Zoom,
+        Self::NoBob,
+        Self::NoHurtCam,
+        Self::NoFov,
+        Self::NoFog,
+        Self::NoWeather,
+        Self::NoNausea,
+        Self::AntiBlind,
+        Self::Freecam,
+        Self::BlockFinder,
+        Self::ChunkBorders,
+        Self::Hitboxes,
+        Self::NoVignette,
+    ];
+
+    /// Stable touch action token and translation keys for the utility and its description.
+    pub fn metadata(self) -> (&'static str, &'static str, &'static str) {
+        [
+            (
+                "utility:fullbright",
+                "starling.utility.fullbright",
+                "starling.utility.fullbright_hint",
+            ),
+            (
+                "utility:zoom",
+                "starling.utility.zoom",
+                "starling.utility.zoom_hint",
+            ),
+            (
+                "utility:no_bob",
+                "starling.utility.no_bob",
+                "starling.utility.no_bob_hint",
+            ),
+            (
+                "utility:no_hurt_cam",
+                "starling.utility.no_hurt_cam",
+                "starling.utility.no_hurt_cam_hint",
+            ),
+            (
+                "utility:no_fov",
+                "starling.utility.no_fov",
+                "starling.utility.no_fov_hint",
+            ),
+            (
+                "utility:no_fog",
+                "starling.utility.no_fog",
+                "starling.utility.no_fog_hint",
+            ),
+            (
+                "utility:no_weather",
+                "starling.utility.no_weather",
+                "starling.utility.no_weather_hint",
+            ),
+            (
+                "utility:no_nausea",
+                "starling.utility.no_nausea",
+                "starling.utility.no_nausea_hint",
+            ),
+            (
+                "utility:anti_blind",
+                "starling.utility.anti_blind",
+                "starling.utility.anti_blind_hint",
+            ),
+            (
+                "utility:freecam",
+                "starling.utility.freecam",
+                "starling.utility.freecam_hint",
+            ),
+            (
+                "utility:block_finder",
+                "starling.utility.block_finder",
+                "starling.utility.block_finder_hint",
+            ),
+            (
+                "utility:chunk_borders",
+                "starling.utility.chunk_borders",
+                "starling.utility.chunk_borders_hint",
+            ),
+            (
+                "utility:hitboxes",
+                "starling.utility.hitboxes",
+                "starling.utility.hitboxes_hint",
+            ),
+            (
+                "utility:no_vignette",
+                "starling.utility.no_vignette",
+                "starling.utility.no_vignette_hint",
+            ),
+        ][self as usize]
+    }
+
+    pub fn from_token(token: &str) -> Option<Self> {
+        if !token.starts_with("utility:") {
+            return None;
+        }
+        Self::ALL
+            .into_iter()
+            .find(|kind| kind.metadata().0 == token)
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct Toggle {
+    enabled: bool,
+    binding: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Utilities {
+    toggles: Vec<Toggle>,
+    zoom_level: u8,
+    pub finder: FinderOptions,
+    freecam_speed_level: u8,
+}
+
+impl Default for Utilities {
+    fn default() -> Self {
+        Self {
+            toggles: vec![Toggle::default(); Utility::ALL.len()],
+            zoom_level: 0,
+            finder: FinderOptions::default(),
+            freecam_speed_level: 1,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UtilityOption {
+    Radius,
+    Targets,
+    Containers,
+    Ores,
+    Shape,
+    ThroughWalls,
+    Tracers,
+    Limit,
+    Refresh,
+    Height,
+    Color,
+    CenterCamera,
+    FreecamSpeed,
+    Rescan,
+}
+impl UtilityOption {
+    pub const ALL: [Self; 14] = [
+        Self::FreecamSpeed,
+        Self::Radius,
+        Self::Targets,
+        Self::Containers,
+        Self::Ores,
+        Self::Shape,
+        Self::ThroughWalls,
+        Self::Tracers,
+        Self::Limit,
+        Self::Refresh,
+        Self::Height,
+        Self::Color,
+        Self::CenterCamera,
+        Self::Rescan,
+    ];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Radius => "starling.finder.radius",
+            Self::Targets => "starling.finder.targets",
+            Self::Containers => "starling.finder.containers",
+            Self::Ores => "starling.finder.ores",
+            Self::Shape => "starling.finder.shape",
+            Self::ThroughWalls => "starling.finder.through_walls",
+            Self::Tracers => "starling.finder.tracers",
+            Self::Limit => "starling.finder.limit",
+            Self::Refresh => "starling.finder.refresh",
+            Self::Height => "starling.finder.height",
+            Self::Color => "starling.finder.color",
+            Self::CenterCamera => "starling.finder.center_camera",
+            Self::FreecamSpeed => "starling.utility.freecam_speed",
+            Self::Rescan => "starling.finder.rescan",
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct FinderOptions {
+    pub targets: String,
+    radius: u16,
+    pub sphere: bool,
+    pub through_walls: bool,
+    pub tracers: bool,
+    limit_level: u8,
+    refresh_level: u8,
+    pub height: u8,
+    pub color: u8,
+    pub center_camera: bool,
+}
+impl Default for FinderOptions {
+    fn default() -> Self {
+        Self {
+            targets: "*chest,*barrel,*shulker_box".into(),
+            radius: 32,
+            sphere: true,
+            through_walls: true,
+            tracers: false,
+            limit_level: 1,
+            refresh_level: 0,
+            height: 0,
+            color: 0,
+            center_camera: false,
+        }
+    }
+}
+impl FinderOptions {
+    pub fn radius(&self) -> i32 {
+        i32::from(self.radius.clamp(8, 128))
+    }
+    pub fn limit(&self) -> usize {
+        [128, 256, 512, 1024][usize::from(self.limit_level % 4)]
+    }
+    pub fn refresh_seconds(&self) -> u64 {
+        [2, 5, 10][usize::from(self.refresh_level % 3)]
+    }
+    pub fn argb(&self) -> u32 {
+        [0xff00e5ff, 0xffffcc00, 0xffff66cc, 0xff66ff66][usize::from(self.color % 4)]
+    }
+    pub fn change(&mut self, option: UtilityOption) {
+        match option {
+            UtilityOption::Radius => {
+                self.radius = [8, 16, 32, 48, 64, 96, 128]
+                    .into_iter()
+                    .find(|&r| r > self.radius)
+                    .unwrap_or(8)
+            }
+            UtilityOption::Containers => self.targets = "*chest,*barrel,*shulker_box".into(),
+            UtilityOption::Ores => self.targets = "*_ore,*ancient_debris".into(),
+            UtilityOption::Shape => self.sphere ^= true,
+            UtilityOption::ThroughWalls => self.through_walls ^= true,
+            UtilityOption::Tracers => self.tracers ^= true,
+            UtilityOption::Limit => self.limit_level = (self.limit_level % 4 + 1) % 4,
+            UtilityOption::Refresh => self.refresh_level = (self.refresh_level % 3 + 1) % 3,
+            UtilityOption::Height => self.height = (self.height % 3 + 1) % 3,
+            UtilityOption::Color => self.color = (self.color % 4 + 1) % 4,
+            UtilityOption::CenterCamera => self.center_camera ^= true,
+            _ => {}
+        }
+    }
+    /// A comma/space-separated block ID filter. `*` matches any substring, including an empty one.
+    /// Unqualified selectors match the path in any namespace; qualified selectors match the full ID.
+    pub fn matches_name(&self, name: &str) -> bool {
+        self.targets
+            .split(|c: char| c == ',' || c.is_whitespace())
+            .filter(|p| !p.is_empty())
+            .any(|pattern| {
+                let name = if pattern.contains(':') {
+                    name
+                } else {
+                    name.rsplit(':').next().unwrap_or(name)
+                };
+                wildcard(pattern, name)
+            })
+    }
+    pub fn accepts(&self, origin: [i32; 3], point: [i32; 3]) -> bool {
+        let delta: [i64; 3] = std::array::from_fn(|i| i64::from(point[i]) - i64::from(origin[i]));
+        let r = i64::from(self.radius());
+        delta.iter().all(|d| d.abs() <= r)
+            && (!self.sphere || delta.iter().map(|d| d * d).sum::<i64>() <= r * r)
+            && match self.height % 3 {
+                1 => delta[1] <= 0,
+                2 => delta[1] >= 0,
+                _ => true,
+            }
+    }
+}
+fn wildcard(pattern: &str, name: &str) -> bool {
+    // Greedy glob with a remembered star: no recursion or per-match allocation.
+    let (p, n) = (pattern.as_bytes(), name.as_bytes());
+    let (mut i, mut j, mut star, mut retry) = (0, 0, None, 0);
+    while j < n.len() {
+        if i < p.len() && p[i] == n[j] {
+            i += 1;
+            j += 1;
+        } else if i < p.len() && p[i] == b'*' {
+            star = Some(i);
+            i += 1;
+            retry = j;
+        } else if let Some(at) = star {
+            retry += 1;
+            j = retry;
+            i = at + 1;
+        } else {
+            return false;
+        }
+    }
+    while i < p.len() && p[i] == b'*' {
+        i += 1;
+    }
+    i == p.len()
+}
+
+impl Utilities {
+    pub fn enabled(&self, kind: Utility) -> bool {
+        self.toggles
+            .get(kind as usize)
+            .is_some_and(|toggle| toggle.enabled)
+    }
+
+    pub fn toggle(&mut self, kind: Utility) {
+        self.toggles
+            .resize_with(Utility::ALL.len(), Toggle::default);
+        self.toggles[kind as usize].enabled ^= true;
+    }
+
+    pub fn binding(&self, kind: Utility) -> Option<&str> {
+        self.toggles
+            .get(kind as usize)
+            .and_then(|toggle| toggle.binding.as_deref())
+    }
+
+    /// Bind one keyboard key, clearing another utility's use of the same key. `None` unbinds.
+    pub fn bind(&mut self, kind: Utility, key: Option<&str>) {
+        if let Some(key) = key {
+            for toggle in &mut self.toggles {
+                if toggle.binding.as_deref() == Some(key) {
+                    toggle.binding = None;
+                }
+            }
+        }
+        self.toggles
+            .resize_with(Utility::ALL.len(), Toggle::default);
+        self.toggles[kind as usize].binding = key.map(str::to_owned);
+    }
+
+    pub fn bound(&self, key: &str) -> Option<Utility> {
+        Utility::ALL
+            .into_iter()
+            .find(|&kind| self.binding(kind) == Some(key))
+    }
+
+    /// Resolve a dedicated utility button or a keyboard token bound to a utility.
+    pub fn action(&self, token: &str) -> Option<Utility> {
+        Utility::from_token(token).or_else(|| self.bound(token))
+    }
+
+    pub fn freecam_speed(&self) -> f64 {
+        [1.0, 3.0, 6.0, 12.0, 24.0][usize::from(self.freecam_speed_level % 5)]
+    }
+    pub fn cycle_freecam_speed(&mut self) {
+        self.freecam_speed_level = (self.freecam_speed_level % 5 + 1) % 5;
+    }
+
+    pub fn zoom_factor(&self) -> f32 {
+        [2.0, 4.0, 8.0, 12.0][usize::from(self.zoom_level % 4)]
+    }
+
+    pub fn cycle_zoom(&mut self) {
+        self.zoom_level = (self.zoom_level % 4 + 1) % 4;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finder_selectors_and_radius_respect_namespace_height_and_shape() {
+        assert!(wildcard("*ore", "oreore"));
+        assert!(wildcard("a*b*c", "abbc"));
+        assert!(!wildcard("a*b*c", "abcx"));
+        let mut finder = FinderOptions::default();
+        assert!(finder.matches_name("minecraft:ender_chest"));
+        assert!(!finder.matches_name("minecraft:stone"));
+        finder.targets = "example:crystal, *_ore".into();
+        assert!(finder.matches_name("example:crystal"));
+        assert!(!finder.matches_name("other:crystal"));
+        assert!(finder.matches_name("other:tin_ore"));
+        assert!(finder.accepts([0, 0, 0], [32, 0, 0]));
+        assert!(!finder.accepts([0, 0, 0], [32, 1, 0]));
+        finder.sphere = false;
+        assert!(finder.accepts([0, 0, 0], [32, 1, 0]));
+        finder.height = 1;
+        assert!(!finder.accepts([0, 0, 0], [0, 1, 0]));
+        let mut saved = serde_json::to_value(Utilities::default()).unwrap();
+        saved["toggles"].as_array_mut().unwrap().truncate(9);
+        let mut restored: Utilities = serde_json::from_value(saved).unwrap();
+        assert!(!restored.enabled(Utility::Freecam));
+        restored.toggle(Utility::Freecam);
+        assert!(restored.enabled(Utility::Freecam));
+    }
+
+    #[test]
+    fn utility_bindings_move_without_changing_enabled_state_and_roundtrip() {
+        let mut settings = Utilities::default();
+        assert!(Utility::ALL.into_iter().all(|kind| !settings.enabled(kind)));
+        settings.toggle(Utility::Fullbright);
+        settings.bind(Utility::Fullbright, Some("key.keyboard.f6"));
+        settings.bind(Utility::Zoom, Some("key.keyboard.f6"));
+        assert_eq!(settings.bound("key.keyboard.f6"), Some(Utility::Zoom));
+        assert_eq!(settings.action("key.keyboard.f6"), Some(Utility::Zoom));
+        assert_eq!(
+            settings.action("utility:fullbright"),
+            Some(Utility::Fullbright)
+        );
+        assert_eq!(settings.binding(Utility::Fullbright), None);
+        assert!(settings.enabled(Utility::Fullbright));
+        settings.cycle_zoom();
+        let saved = serde_json::to_string(&settings).unwrap();
+        let mut restored: Utilities = serde_json::from_str(&saved).unwrap();
+        assert_eq!(restored.bound("key.keyboard.f6"), Some(Utility::Zoom));
+        assert_eq!(restored.zoom_factor(), 4.0);
+        restored.bind(Utility::Zoom, None);
+        assert_eq!(restored.bound("key.keyboard.f6"), None);
+        assert!(restored.enabled(Utility::Fullbright));
+    }
+}

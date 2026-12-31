@@ -603,6 +603,17 @@ impl crate::game::ClientGame<'_> {
     /// its own flag and analog component, never a different direction's classification.
     #[sunrise_mod_api_macros::replaceable]
     pub fn sample_movement_keys(&self, stick: Option<[f32; 2]>) -> sunrise_sim::sprint::Keys {
+        if self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam) {
+            return sunrise_sim::sprint::Keys::default();
+        }
+        self.raw_movement_keys(stick)
+    }
+
+    /// Sample movement before optional camera-only controls consume it.
+    pub(in crate::game) fn raw_movement_keys(
+        &self,
+        stick: Option<[f32; 2]>,
+    ) -> sunrise_sim::sprint::Keys {
         use sunrise_sim::sprint::Keys;
         let mut keys = Keys {
             forward: self.mapped_key_down("key.forward"),

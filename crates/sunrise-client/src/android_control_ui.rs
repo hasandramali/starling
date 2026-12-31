@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Ludovic Marie and the Horizon contributors.
 // See THIRD_PARTY_NOTICES.md and LICENSE.
 //! Android menu gestures and auxiliary keys, independent of gameplay fingers.
+use crate::android_controls::utilities::{Utility, UtilityOption};
 use crate::{
     android_control_keyboard::{Keyboard, Output},
     hud::{HudAtlas, HudBatch, rgba},
@@ -23,9 +24,9 @@ pub struct PresetDialogState {
 }
 
 /// Upward menu translation that keeps a logical cursor above the IME without changing its hit.
-/// Zero restores the original view as soon as the keyboard disappears.
-pub fn keyboard_pan(cursor_y: f32, height: f32, keyboard: f32) -> f32 {
-    if keyboard <= 0.0 || !cursor_y.is_finite() || height <= 0.0 {
+/// Disabled settings or a hidden keyboard return zero, restoring the original view.
+pub fn keyboard_pan(enabled: bool, cursor_y: f32, height: f32, keyboard: f32) -> f32 {
+    if !enabled || keyboard <= 0.0 || !cursor_y.is_finite() || height <= 0.0 {
         return 0.0;
     }
     let keyboard = keyboard.min(height);
@@ -66,6 +67,8 @@ pub struct TouchUi {
     pub button_scale_dragging: bool,
     /// Step state for the Floating Menu "Send Custom Input" picker modal.
     pub custom_input_picker: crate::android_controls::PickerStep,
+    pub utility_binding: Option<Utility>,
+    pub utility_target_edit: bool,
     /// Horizontal scroll offset for the Floating Menu custom keyboard picker.
     pub custom_kb_scroll_x: f32,
     /// Active drag state `(touch_id, last_x, moved)` for the Floating Menu custom keyboard picker.
@@ -137,6 +140,8 @@ impl Default for TouchUi {
             gyro_sensitivity_dragging: false,
             button_scale_dragging: false,
             custom_input_picker: crate::android_controls::PickerStep::None,
+            utility_binding: None,
+            utility_target_edit: false,
             custom_kb_scroll_x: 0.0,
             custom_kb_drag: None,
             goy_mode: false,
@@ -198,6 +203,11 @@ pub enum InGameMenuAction {
     CycleJoystickArea,
     ToggleSplitTouch,
     ToggleManualButtons,
+    ToggleKeyboardResizesScreen,
+    ToggleUtility(Utility),
+    CycleUtilityZoom,
+    ConfigureUtility(UtilityOption),
+    AddUtilityButton(Utility),
     ToggleAnalogMovement,
     ToggleInteractionLook,
     ToggleInvertY,
@@ -648,7 +658,7 @@ impl TouchUi {
         false
     }
 
-    /// The saved Mouse preference applies across screen transitions and capture changes.
+    /// Menus show the saved Mouse preference; gameplay always routes swipes to camera look.
     /// Editors and modal touch tools temporarily hide the pointer without changing it.
     pub fn compute_virtual_mouse_visibility(
         &mut self,
@@ -656,7 +666,7 @@ impl TouchUi {
         in_menu: bool,
         _hide_gui: bool,
         _touch_active: bool,
-        captured: bool,
+        _captured: bool,
     ) -> bool {
         self.pointer_off = !controls.settings.virtual_mouse_enabled;
         self.virtual_mouse_available = controls.settings.virtual_mouse_enabled;
@@ -665,8 +675,10 @@ impl TouchUi {
         if controls.editor.is_some() {
             return false;
         }
-        if self.floating_menu
-            || self.preset_dialog.is_some()
+        if self.floating_menu {
+            return controls.settings.virtual_mouse_enabled && !self.menu_direct_pointer;
+        }
+        if self.preset_dialog.is_some()
             || self.presets_modal_open
             || self.custom_input_picker != crate::android_controls::PickerStep::None
         {
@@ -680,12 +692,9 @@ impl TouchUi {
         if self.menu_direct_pointer {
             return false;
         }
-        if in_menu {
-            return true;
-        }
-        // Loading releases capture before a playable body exists; keep the pointer there too.
-        // A captured world always consumes swipes as camera movement.
-        !captured
+        // Android touch gameplay never acquires physical pointer capture. Screen state, not
+        // capture, decides whether a swipe moves a menu pointer or turns the player's view.
+        in_menu
     }
 
     /// Captures a physical or soft-keyboard `KeyCode` when the `Send Custom Input` picker modal is open.
@@ -1463,6 +1472,7 @@ fn draw_input_picker_modal(
     kb_scroll_x: f32,
     for_custom_send: bool,
     mcpe_exclusive: bool,
+    utility_binding: bool,
 ) {
     use crate::android_control_theme::Face;
     use crate::android_controls::PickerStep;
@@ -1589,7 +1599,9 @@ fn draw_input_picker_modal(
             ui.rounded(dx + 2.0, dy + 5.0, dw, dh, 18.0, rgba(0, 0, 0, 150));
             ui.rounded(dx, dy, dw, dh, 18.0, bg_card);
             ui.border(dx, dy, dw, dh, 18.0, accent);
-            let title_str = if for_custom_send {
+            let title_str = if utility_binding {
+                crate::lang::get("starling.utility.bind_hint")
+            } else if for_custom_send {
                 "Send Custom Input — Full PC Keyboard (Tap or Swipe)".to_owned()
             } else if mcpe_exclusive {
                 "MCPE Exclusive Keyboard Binding (Clears Mouse)".to_owned()
@@ -1824,8 +1836,13 @@ pub fn draw_goy_hud(
                 || (!custom.third_key.is_empty() && tok == custom.third_key)
         });
         let is_vmouse_on = custom.key == "mouse.virtual.toggle" && virtual_mouse;
+        let utility_on = tc
+            .settings
+            .utilities
+            .action(&custom.key)
+            .is_some_and(|kind| tc.settings.utilities.enabled(kind));
         let held = is_active_token && !p.toggleable;
-        let toggled = (is_active_token && p.toggleable) || is_vmouse_on;
+        let toggled = (is_active_token && p.toggleable) || is_vmouse_on || utility_on;
 
         let raw_fill = if held {
             p.on_click_color
@@ -1933,6 +1950,50 @@ impl TouchUi {
         (next_open, next_tab)
     }
 
+    fn floating_button_rect(
+        &self,
+        w: f32,
+        h: f32,
+        gui_unit: f32,
+        settings: &crate::android_controls::Settings,
+    ) -> (f32, f32, f32, f32) {
+        if settings.control_style == crate::android_controls::ControlStyle::GoyControl {
+            let (bw, bh) = (48.0, 42.0);
+            (
+                (settings.floating_menu_pos[0] * w).clamp(6.0, (w - bw - 6.0).max(6.0)),
+                (settings.floating_menu_pos[1] * h).clamp(4.0, (h - bh - 4.0).max(4.0)),
+                bw,
+                bh,
+            )
+        } else {
+            (
+                3.0 * gui_unit,
+                (3.0 + self.utility_offset_y) * gui_unit,
+                33.0 * gui_unit,
+                20.0 * gui_unit,
+            )
+        }
+    }
+
+    /// Whether a window pointer hits the hub opener, in the same safe-area coordinates
+    /// as `floating_menu_touch`. Other HUD buttons must keep their original mouse path.
+    pub fn floating_button_hit(
+        &self,
+        b: &mut HudBatch,
+        a: &HudAtlas,
+        p_gui: [f32; 2],
+        settings: &crate::android_controls::Settings,
+    ) -> bool {
+        if !settings.show_control_hub {
+            return false;
+        }
+        let ui = crate::android_control_theme::Ui::mobile(a, b, (0.0, 0.0));
+        let unit = ui.batch.scale / ui.density;
+        let (x, y, w, h) = self.floating_button_rect(ui.w, ui.h, unit, settings);
+        let p = p_gui.map(|v| v * unit);
+        p[0] >= x && p[0] <= x + w && p[1] >= y && p[1] <= y + h
+    }
+
     /// Handles touch events for the draggable Floating Menu Button and the redesigned Sunrise Control Hub.
     pub fn floating_menu_touch(
         &mut self,
@@ -1962,22 +2023,7 @@ impl TouchUi {
         };
 
         let gui_unit = ui.batch.scale / ui.density;
-        let (btn_x, btn_y, btn_w, btn_h) = if self.goy_mode {
-            let (bw, bh) = (48.0, 42.0);
-            (
-                (settings.floating_menu_pos[0] * w).clamp(6.0, (w - bw - 6.0).max(6.0)),
-                (settings.floating_menu_pos[1] * h).clamp(4.0, (h - bh - 4.0).max(4.0)),
-                bw,
-                bh,
-            )
-        } else {
-            (
-                3.0 * gui_unit,
-                (3.0 + self.utility_offset_y) * gui_unit,
-                33.0 * gui_unit,
-                20.0 * gui_unit,
-            )
-        };
+        let (btn_x, btn_y, btn_w, btn_h) = self.floating_button_rect(w, h, gui_unit, settings);
         let btn_rect = [btn_x, btn_y, btn_w, btn_h];
 
         if let Some((drag_id, offset, mut moved)) = self.floating_drag
@@ -2189,6 +2235,9 @@ impl TouchUi {
             }
         }
 
+        if self.custom_input_picker == crate::android_controls::PickerStep::None {
+            self.utility_binding = None;
+        }
         // 0. If "Send Custom Input" Picker Modal is open:
         if self.custom_input_picker != crate::android_controls::PickerStep::None {
             use crate::android_controls::PickerStep;
@@ -2520,9 +2569,10 @@ impl TouchUi {
 
             // Left Sidebar Category Tabs (Recommended, Controls, Aiming, Buttons, Advanced)
             let tab_start_y = dy + 54.0;
-            for ti in 0..5u8 {
-                let ty = tab_start_y + ti as f32 * 39.0;
-                if inside([dx + 10.0, ty, side_w - 16.0, 35.0]) {
+            for ti in 0..6u8 {
+                let step = ((dh - 64.0) / 6.0).min(39.0);
+                let ty = tab_start_y + ti as f32 * step;
+                if inside([dx + 10.0, ty, side_w - 16.0, step - 4.0]) {
                     if self.hub_tab != ti {
                         self.hub_tab = ti;
                         self.hub_scroll = 0.0;
@@ -2670,6 +2720,32 @@ impl TouchUi {
 
         let body_y = body_top - self.hub_scroll;
         match self.hub_tab {
+            5 => {
+                if inside([cx, body_y + 6.0, cw, 32.0]) {
+                    return Some(InGameMenuAction::CycleUtilityZoom);
+                }
+                for (index, kind) in Utility::ALL.into_iter().enumerate() {
+                    let y = body_y + 52.0 + index as f32 * 78.0;
+                    if inside([cx + 8.0, y + 40.0, 60.0, 24.0]) {
+                        return Some(InGameMenuAction::ToggleUtility(kind));
+                    }
+                    if inside([cx + 76.0, y + 40.0, cw - 118.0, 24.0]) {
+                        self.utility_binding = Some(kind);
+                        self.custom_input_picker =
+                            crate::android_controls::PickerStep::Keyboard { event_slot: 0 };
+                        return Some(InGameMenuAction::Close);
+                    }
+                    if inside([cx + cw - 34.0, y + 40.0, 26.0, 24.0]) {
+                        return Some(InGameMenuAction::AddUtilityButton(kind));
+                    }
+                }
+                for (index, option) in UtilityOption::ALL.into_iter().enumerate() {
+                    let y = body_y + 52.0 + Utility::ALL.len() as f32 * 78.0 + index as f32 * 44.0;
+                    if inside([cx, y, cw, 38.0]) {
+                        return Some(InGameMenuAction::ConfigureUtility(option));
+                    }
+                }
+            }
             0 => {
                 // Tab 0: Recommended (Real-Time Resolution, Fast Sensitivity, Virtual Mouse, Quick Controls & Animations)
                 let res_y = body_y + 18.0;
@@ -2778,6 +2854,9 @@ impl TouchUi {
                     return Some(InGameMenuAction::ToggleInvertY);
                 }
 
+                if inside([cx, body_y + 476., cw, 46.]) {
+                    return Some(InGameMenuAction::ToggleKeyboardResizesScreen);
+                }
                 if inside([cx, body_y + 422., cw, 46.]) {
                     return Some(InGameMenuAction::ToggleManualButtons);
                 }
@@ -3130,18 +3209,21 @@ impl TouchUi {
         ui.centered_fit(Face::SemiBold, 11.0, done_r, text_c, "Done");
 
         // Left Sidebar Navigation Tabs (Recommended, Controls, Aiming, Buttons, Advanced)
-        let tabs: [(Icon, &str); 5] = [
+        let utilities_title = crate::lang::get("starling.utility.title");
+        let tabs: [(Icon, &str); 6] = [
             (Icon::SunriseLogo, "Recommended"),
             (Icon::Gamepad, "Controls"),
             (Icon::Crosshair, "Aiming"),
             (Icon::MicrosoftGrid, "Buttons"),
             (Icon::Flask, "Advanced"),
+            (Icon::SunriseLogo, &utilities_title),
         ];
         let tab_start_y = dy + 54.0;
         for (ti, (ic, lbl)) in tabs.into_iter().enumerate() {
-            let ty = tab_start_y + ti as f32 * 39.0;
+            let step = ((dh - 64.0) / 6.0).min(39.0);
+            let ty = tab_start_y + ti as f32 * step;
             let active = self.hub_tab == ti as u8;
-            let tr = [dx + 10.0, ty, side_w - 18.0, 34.0];
+            let tr = [dx + 10.0, ty, side_w - 18.0, step - 5.0];
             if active {
                 ui.rounded(tr[0], tr[1], tr[2], tr[3], 10.0, accent);
                 ui.rounded(tr[0] - 4.0, tr[1] + 7.0, 3.0, 20.0, 1.5, accent_hi);
@@ -3162,9 +3244,10 @@ impl TouchUi {
         let tab_slide = (1.0 - tab_ease) * 14.0;
         let content_height = match self.hub_tab {
             0 => 502.0,
-            1 => 484.0,
+            1 => 538.0,
             2 => 470.0,
             3 => 350.0,
+            5 => 52.0 + Utility::ALL.len() as f32 * 78.0 + UtilityOption::ALL.len() as f32 * 44.0,
             _ => 340.0,
         };
         let max_scroll = (content_height - body_h).max(0.0);
@@ -3207,6 +3290,137 @@ impl TouchUi {
         };
 
         match self.hub_tab {
+            5 => {
+                let zoom = crate::lang::get("starling.utility.zoom_factor")
+                    .replace("{factor}", &settings.utilities.zoom_factor().to_string());
+                ui.rounded(cx, body_y + 6.0, cw, 32.0, 8.0, card_bg);
+                ui.centered_fit(
+                    Face::SemiBold,
+                    10.0,
+                    [cx, body_y + 6.0, cw, 32.0],
+                    text_c,
+                    &zoom,
+                );
+                for (index, kind) in Utility::ALL.into_iter().enumerate() {
+                    let y = body_y + 52.0 + index as f32 * 78.0;
+                    let (_, label, hint) = kind.metadata();
+                    ui.rounded(cx, y, cw, 72.0, 8.0, card_bg);
+                    ui.text(
+                        Face::SemiBold,
+                        11.0,
+                        cx + 8.0,
+                        y + 4.0,
+                        text_c,
+                        &crate::lang::get(label),
+                    );
+                    ui.centered_fit(
+                        Face::Regular,
+                        8.0,
+                        [cx + 8.0, y + 20.0, cw - 16.0, 17.0],
+                        muted_c,
+                        &crate::lang::get(hint),
+                    );
+                    let enabled = settings.utilities.enabled(kind);
+                    let toggle = [cx + 8.0, y + 40.0, 60.0, 24.0];
+                    ui.rounded(
+                        toggle[0],
+                        toggle[1],
+                        toggle[2],
+                        toggle[3],
+                        6.0,
+                        if enabled { accent } else { sidebar_bg },
+                    );
+                    ui.centered_fit(
+                        Face::SemiBold,
+                        9.0,
+                        toggle,
+                        if enabled { accent_fg } else { text_c },
+                        &crate::lang::get(if enabled {
+                            "starling.utility.on"
+                        } else {
+                            "starling.utility.off"
+                        }),
+                    );
+                    let binding = settings
+                        .utilities
+                        .binding(kind)
+                        .map(crate::android_controls::custom::friendly_token_name)
+                        .unwrap_or_else(|| crate::lang::get("starling.utility.bind"));
+                    let bind_rect = [cx + 76.0, y + 40.0, cw - 118.0, 24.0];
+                    ui.rounded(
+                        bind_rect[0],
+                        bind_rect[1],
+                        bind_rect[2],
+                        bind_rect[3],
+                        6.0,
+                        sidebar_bg,
+                    );
+                    ui.centered_fit(Face::Medium, 9.0, bind_rect, text_c, &binding);
+                    let add = [cx + cw - 34.0, y + 40.0, 26.0, 24.0];
+                    ui.rounded(add[0], add[1], add[2], add[3], 6.0, sidebar_bg);
+                    ui.centered_fit(Face::SemiBold, 12.0, add, text_c, "+");
+                }
+                for (index, option) in UtilityOption::ALL.into_iter().enumerate() {
+                    let y = body_y + 52.0 + Utility::ALL.len() as f32 * 78.0 + index as f32 * 44.0;
+                    let label = crate::lang::get(option.label());
+                    let finder = &settings.utilities.finder;
+                    let flag = |on| {
+                        crate::lang::get(if on {
+                            "starling.utility.on"
+                        } else {
+                            "starling.utility.off"
+                        })
+                    };
+                    let value = match option {
+                        UtilityOption::Radius => finder.radius().to_string(),
+                        UtilityOption::Targets => finder.targets.clone(),
+                        UtilityOption::FreecamSpeed => {
+                            settings.utilities.freecam_speed().to_string()
+                        }
+                        UtilityOption::Shape => crate::lang::get(if finder.sphere {
+                            "starling.finder.sphere"
+                        } else {
+                            "starling.finder.cube"
+                        }),
+                        UtilityOption::ThroughWalls => flag(finder.through_walls),
+                        UtilityOption::Tracers => flag(finder.tracers),
+                        UtilityOption::Limit => finder.limit().to_string(),
+                        UtilityOption::Refresh => finder.refresh_seconds().to_string(),
+                        UtilityOption::Height => crate::lang::get(
+                            [
+                                "starling.finder.all",
+                                "starling.finder.below",
+                                "starling.finder.above",
+                            ][usize::from(finder.height % 3)],
+                        ),
+                        UtilityOption::Color => crate::lang::get(
+                            [
+                                "starling.finder.cyan",
+                                "starling.finder.yellow",
+                                "starling.finder.pink",
+                                "starling.finder.green",
+                            ][usize::from(finder.color % 4)],
+                        ),
+                        UtilityOption::CenterCamera => flag(finder.center_camera),
+                        _ => String::new(),
+                    };
+                    ui.rounded(cx, y, cw, 38.0, 8.0, card_bg);
+                    ui.centered_fit(
+                        Face::SemiBold,
+                        10.0,
+                        [cx + 8.0, y + 2.0, cw - 16.0, 17.0],
+                        text_c,
+                        &label,
+                    );
+                    ui.centered_fit(
+                        Face::Regular,
+                        9.0,
+                        [cx + 8.0, y + 18.0, cw - 16.0, 17.0],
+                        muted_c,
+                        &value,
+                    );
+                }
+            }
             0 => {
                 // Tab 0: Recommended (Real-Time Resolution, Touch Sensitivity, Virtual Mouse, Quick Controls & Animations)
                 ui.text(
@@ -3637,6 +3851,14 @@ impl TouchUi {
                     &crate::lang::get("starling.controls.manual_buttons"),
                     &crate::lang::get("starling.controls.manual_buttons_hint"),
                     Some(settings.manual_buttons),
+                    None,
+                );
+                draw_toggle_row(
+                    &mut ui,
+                    body_y + 476.,
+                    &crate::lang::get("starling.controls.keyboard_resizes_screen"),
+                    &crate::lang::get("starling.controls.keyboard_resizes_screen_hint"),
+                    Some(settings.keyboard_resizes_screen),
                     None,
                 );
             }
@@ -4446,6 +4668,7 @@ impl TouchUi {
                 self.custom_kb_scroll_x,
                 true,
                 false,
+                self.utility_binding.is_some(),
             );
         }
 
@@ -5220,6 +5443,7 @@ pub fn draw_hud_editor(
             ed.kb_scroll_x,
             false,
             mcpe_excl,
+            false,
         );
         ui.finish();
         return;
@@ -8593,10 +8817,11 @@ pub fn touch_hud_editor(
 mod tests {
     #[test]
     fn keyboard_pan_keeps_the_logical_cursor_visible_and_restores_the_menu() {
-        assert_eq!(keyboard_pan(120.0, 400.0, 150.0), 0.0);
-        assert_eq!(keyboard_pan(300.0, 400.0, 150.0), 74.0);
-        assert_eq!(keyboard_pan(399.0, 400.0, 150.0), 150.0);
-        assert_eq!(keyboard_pan(399.0, 400.0, 0.0), 0.0);
+        assert_eq!(keyboard_pan(true, 120.0, 400.0, 150.0), 0.0);
+        assert_eq!(keyboard_pan(true, 300.0, 400.0, 150.0), 74.0);
+        assert_eq!(keyboard_pan(true, 399.0, 400.0, 150.0), 150.0);
+        assert_eq!(keyboard_pan(true, 399.0, 400.0, 0.0), 0.0);
+        assert_eq!(keyboard_pan(false, 399.0, 400.0, 150.0), 0.0);
     }
 
     #[test]
@@ -8956,12 +9181,18 @@ mod tests {
         assert!(ui.sync_viewport_cursor(&mut cursor, [854.0, 480.0]));
         assert_eq!(cursor, (427.0, 240.0));
 
-        // Menus and loading sequences have the pointer by default; captured play hides it.
+        // Menus show the pointer; touch gameplay hides it even without physical capture.
         assert!(controls.settings.virtual_mouse_enabled);
         assert!(ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
-        assert!(ui.compute_virtual_mouse_visibility(&controls, false, false, true, false));
+        assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, false));
         assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, true));
         assert!(ui.compute_virtual_mouse_visibility(&controls, true, true, false, false));
+        // Chat/inventory restore it after gameplay without changing the saved preference.
+        assert!(ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));
+        ui.floating_menu = true;
+        assert!(ui.compute_virtual_mouse_visibility(&controls, false, false, true, true));
+        ui.floating_menu = false;
+        assert!(!ui.compute_virtual_mouse_visibility(&controls, false, false, true, false));
         // Explicit Mouse toggles survive all screen/capture changes.
         controls.settings.virtual_mouse_hidden = true;
         assert!(!ui.compute_virtual_mouse_visibility(&controls, true, false, true, false));

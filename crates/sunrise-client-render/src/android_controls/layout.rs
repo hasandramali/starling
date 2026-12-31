@@ -530,6 +530,12 @@ pub struct Settings {
     /// Optional keyboard shortcut beside Mouse and Back in menus.
     #[serde(default)]
     pub keyboard_button: bool,
+    /// Pan menus above the on-screen keyboard to keep the virtual pointer visible.
+    #[serde(default = "default_true")]
+    pub keyboard_resizes_screen: bool,
+    /// Independent, opt-in client view utilities and their keyboard bindings.
+    #[serde(default)]
+    pub utilities: super::utilities::Utilities,
     /// Explicit Mouse-button hide override, retained across launches.
     pub virtual_mouse_hidden: bool,
     #[serde(default)]
@@ -704,6 +710,8 @@ impl Default for Settings {
             inventory_controls: false,
             virtual_mouse_enabled: true,
             keyboard_button: false,
+            keyboard_resizes_screen: true,
+            utilities: super::utilities::Utilities::default(),
             virtual_mouse_hidden: false,
             disable_game_animations: false,
             resolution_scale_percent: default_res_scale(),
@@ -1454,6 +1462,8 @@ impl Settings {
         loaded.virtual_mouse_enabled = prev_vm_enabled;
         loaded.virtual_mouse_hidden = prev_vm_hidden;
         loaded.keyboard_button = self.keyboard_button;
+        loaded.keyboard_resizes_screen = self.keyboard_resizes_screen;
+        loaded.utilities = self.utilities.clone();
         loaded.avoid_cutout = self.avoid_cutout;
         loaded.virtual_mouse_sensitivity = prev_vm_sens;
         loaded.virtual_mouse_pointer_scale = prev_pointer_scale;
@@ -1508,6 +1518,8 @@ impl Settings {
         loaded.virtual_mouse_enabled = prev_vm_enabled;
         loaded.virtual_mouse_hidden = prev_vm_hidden;
         loaded.keyboard_button = self.keyboard_button;
+        loaded.keyboard_resizes_screen = self.keyboard_resizes_screen;
+        loaded.utilities = self.utilities.clone();
         loaded.avoid_cutout = self.avoid_cutout;
         loaded.virtual_mouse_sensitivity = prev_vm_sens;
         loaded.virtual_mouse_pointer_scale = prev_pointer_scale;
@@ -1986,6 +1998,8 @@ impl Settings {
             let prev_vm_enabled = self.virtual_mouse_enabled;
             let prev_vm_hidden = self.virtual_mouse_hidden;
             let keyboard_button = self.keyboard_button;
+            let keyboard_resizes_screen = self.keyboard_resizes_screen;
+            let utilities = self.utilities.clone();
             let avoid_cutout = self.avoid_cutout;
             let prev_vm_sens = self.virtual_mouse_sensitivity;
             let prev_pointer_scale = self.virtual_mouse_pointer_scale;
@@ -2001,6 +2015,8 @@ impl Settings {
             self.virtual_mouse_enabled = prev_vm_enabled;
             self.virtual_mouse_hidden = prev_vm_hidden;
             self.keyboard_button = keyboard_button;
+            self.keyboard_resizes_screen = keyboard_resizes_screen;
+            self.utilities = utilities;
             self.avoid_cutout = avoid_cutout;
             self.virtual_mouse_sensitivity = prev_vm_sens;
             self.virtual_mouse_pointer_scale = prev_pointer_scale;
@@ -2041,6 +2057,8 @@ impl Settings {
         loaded.virtual_mouse_enabled = active.virtual_mouse_enabled;
         loaded.virtual_mouse_hidden = active.virtual_mouse_hidden;
         loaded.keyboard_button = active.keyboard_button;
+        loaded.keyboard_resizes_screen = active.keyboard_resizes_screen;
+        loaded.utilities = active.utilities.clone();
         loaded.avoid_cutout = active.avoid_cutout;
         loaded.virtual_mouse_sensitivity = active.virtual_mouse_sensitivity;
         loaded.virtual_mouse_pointer_scale = active.virtual_mouse_pointer_scale;
@@ -2197,8 +2215,13 @@ mod tests {
         assert_eq!(restored.custom_buttons[0].key, "key.keyboard.unknown");
         let mut legacy = serde_json::to_value(&restored).unwrap();
         legacy.as_object_mut().unwrap().remove("manual_buttons");
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("keyboard_resizes_screen");
         let restored: Settings = serde_json::from_value(legacy).unwrap();
         assert!(restored.manual_buttons);
+        assert!(restored.keyboard_resizes_screen);
         assert!(!restored.visible(Control::Move));
     }
 
@@ -2545,12 +2568,16 @@ mod tests {
             virtual_mouse_hidden: true,
             virtual_mouse_sensitivity: 1.75,
             virtual_mouse_pointer_scale: 1.6,
+            keyboard_resizes_screen: false,
             vibrate: false,
             auto_jump: true,
             toggle_sprint: true,
             avoid_cutout: false,
             ..Default::default()
         };
+        settings
+            .utilities
+            .toggle(super::super::utilities::Utility::Fullbright);
         settings.sanitize();
         assert!(settings.sprint_toggle);
 
@@ -2560,6 +2587,12 @@ mod tests {
         assert!(settings.virtual_mouse_hidden);
         assert_eq!(settings.virtual_mouse_sensitivity, 1.75);
         assert_eq!(settings.virtual_mouse_pointer_scale, 1.6);
+        assert!(!settings.keyboard_resizes_screen);
+        assert!(
+            settings
+                .utilities
+                .enabled(super::super::utilities::Utility::Fullbright)
+        );
         assert!(!settings.vibrate);
         assert!(settings.auto_jump);
 
@@ -2568,6 +2601,12 @@ mod tests {
         assert!(settings.virtual_mouse_hidden);
         assert_eq!(settings.virtual_mouse_sensitivity, 1.75);
         assert_eq!(settings.virtual_mouse_pointer_scale, 1.6);
+        assert!(!settings.keyboard_resizes_screen);
+        assert!(
+            settings
+                .utilities
+                .enabled(super::super::utilities::Utility::Fullbright)
+        );
         assert!(!settings.vibrate);
         assert!(settings.auto_jump);
 

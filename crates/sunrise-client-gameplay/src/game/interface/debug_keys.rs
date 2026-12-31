@@ -1297,7 +1297,10 @@ impl crate::game::ClientGame<'_> {
         let mut g = Gizmos::default();
         self.bounding_box_gizmos(lp, camera, &mut g);
         self.debug_renderer_gizmos(lp, &mut g);
-        if self.debug_entry("chunk_borders")
+        if (self.debug_entry("chunk_borders")
+            || self.utility_enabled(
+                sunrise_client::android_controls::utilities::Utility::ChunkBorders,
+            ))
             && let Some(pos) = self.camera_entity_position(lp)
         {
             let block = [
@@ -1312,7 +1315,9 @@ impl crate::game::ClientGame<'_> {
                 min_y + lp.common.lv.world.layout().height() - 1,
             );
         }
-        if !self.debug_entry("entity_hitboxes") {
+        if !self.debug_entry("entity_hitboxes")
+            && !self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Hitboxes)
+        {
             return g;
         }
         let hide_camera = self

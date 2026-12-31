@@ -107,8 +107,11 @@ impl crate::game::ClientGame<'_> {
     }
 
     /// View bobbing in effect: the session's (`set_session_view_bobbing`), else the player's
-    /// option (`Options.bobView`).
+    /// option (`Options.bobView`). Android's optional NoBob utility overrides both.
     pub(in crate::game) fn effective_view_bobbing(&self) -> bool {
+        if self.utility_enabled(sunrise_client::android_controls::utilities::Utility::NoBob) {
+            return false;
+        }
         self.client
             .session_video
             .view_bobbing

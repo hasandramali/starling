@@ -72,7 +72,8 @@ impl CustomButton {
         self.scale_origins = Some(origins);
     }
     pub fn valid_token(token: &str) -> bool {
-        token == "key.keyboard.unknown"
+        super::utilities::Utility::from_token(token).is_some()
+            || token == "key.keyboard.unknown"
             || crate::keybinds::key_code(token).is_some()
             || crate::keybinds::mouse_button(token).is_some()
             || matches!(
@@ -180,6 +181,9 @@ impl CustomButton {
 }
 
 pub fn friendly_token_name(token: &str) -> String {
+    if let Some(kind) = super::utilities::Utility::from_token(token) {
+        return crate::lang::get(kind.metadata().1);
+    }
     if token.starts_with("chat:") {
         return crate::lang::get("starling.controls.quick_message");
     }
@@ -507,7 +511,12 @@ impl TouchControls {
             let extras: Vec<String> = active.into_iter().skip(1).collect();
             let placement = self.custom_placement(index);
             self.clicked = true;
-            let shortcut = !btn.chat_message.trim().is_empty() || !btn.toggle_targets.is_empty();
+            let shortcut = !btn.chat_message.trim().is_empty()
+                || !btn.toggle_targets.is_empty()
+                || self.settings.utilities.action(&key).is_some()
+                || extras
+                    .iter()
+                    .any(|token| self.settings.utilities.action(token).is_some());
             if placement.toggleable && key != "mouse.virtual.toggle" && !shortcut {
                 let now_on = !self.latched_custom.remove(&key);
                 if now_on {
@@ -653,7 +662,12 @@ impl TouchControls {
             let [nx, ny, nw, nh] = p.rect(self.aspect());
             let rect = [nx * b.width, ny * b.height, nw * b.width, nh * b.height];
             let held = self.custom_fingers.values().any(|key| *key == button.key);
-            let toggled = self.latched_custom.contains(&button.key);
+            let utility_on = self
+                .settings
+                .utilities
+                .action(&button.key)
+                .is_some_and(|kind| self.settings.utilities.enabled(kind));
+            let toggled = self.latched_custom.contains(&button.key) || utility_on;
             let pressed = held || toggled;
             let base_opacity = if self.editor.is_some() {
                 p.opacity.max(0.25)
@@ -736,6 +750,30 @@ mod tests {
     }
 
     #[test]
+    fn utility_buttons_emit_both_taps_even_with_a_latching_layout() {
+        for token in ["utility:fullbright", "key.keyboard.f6"] {
+            let mut controls = TouchControls::default();
+            controls.viewport(2048, 1024);
+            controls.settings.utilities.bind(
+                super::super::utilities::Utility::Fullbright,
+                Some("key.keyboard.f6"),
+            );
+            let mut button = CustomButton::new(token.into(), 0);
+            for placement in &mut button.layouts {
+                placement.toggleable = true;
+            }
+            controls.settings.custom_buttons.push(button);
+            let point = controls.custom_placement(0).center;
+            for _ in 0..2 {
+                controls.update(1, point, true, false);
+                assert_eq!(controls.key_events(), [(token.to_owned(), true)]);
+                controls.update(1, point, false, true);
+                assert_eq!(controls.key_events(), [(token.to_owned(), false)]);
+            }
+        }
+    }
+
+    #[test]
     fn imported_button_scale_moves_neighbors_and_preserves_their_gap() {
         let mut controls = TouchControls::default();
         controls.viewport(2048, 1024);
@@ -780,7 +818,7 @@ mod tests {
         ] {
             assert!(t.visible(control));
             assert!(t.inventory_update(id, t.placement(control).center, true, false));
-            assert_eq!(t.key_events(), [(token.into(), true)]);
+            assert_eq!(t.key_events(), [(token.to_owned(), true)]);
         }
         t.clear_world_gesture();
         assert_eq!(t.held_custom_tokens().count(), 3);

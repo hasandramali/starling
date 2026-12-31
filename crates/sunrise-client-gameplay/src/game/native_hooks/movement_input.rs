@@ -14,6 +14,9 @@ impl crate::game::ClientGame<'_> {
 
     /// Lend both parts of the sampled input together, without deriving either from edits to the other.
     pub fn update_movement_input(&self, lp: &crate::game::ClientTurn, keys: Keys) -> Keys {
+        if self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam) {
+            return Keys::default();
+        }
         if !mod_api::__private::enabled_listened(mod_api::HookId::MovementInputUpdate) {
             return keys;
         }

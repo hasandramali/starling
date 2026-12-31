@@ -251,6 +251,10 @@ impl crate::game::ClientGame<'_> {
         let darkness = fog_effects
             .map(|e| e.darkness_at(partial))
             .unwrap_or_else(|| self.darkness_fog(lp));
+        let anti_blind =
+            self.utility_enabled(sunrise_client::android_controls::utilities::Utility::AntiBlind);
+        let blindness = if anti_blind { None } else { blindness };
+        let darkness = if anti_blind { None } else { darkness };
         let fire_resistance = fog_effects.map_or_else(
             || lp.common.pl.potion_effects.get("fire_resistance").is_some(),
             |e| e.fire_resistance,
@@ -292,7 +296,9 @@ impl crate::game::ClientGame<'_> {
             fluid_fog: self.client.client_pack.polytone_colors.fluid_fog,
         };
         let mut fog = sunrise_client::fog::setup_fog(tables, &self.client.fog, &input);
-        if !self.client.settings.sunrise.fog {
+        if !self.client.settings.sunrise.fog
+            || self.utility_enabled(sunrise_client::android_controls::utilities::Utility::NoFog)
+        {
             sunrise_client::fog::clear_distance_fog(&mut fog, &input);
         }
         if let Some(sample) = &sample
@@ -508,7 +514,11 @@ impl crate::game::ClientGame<'_> {
             self.camera_entity_position(lp)
                 .unwrap_or([p.position.x, p.position.y, p.position.z]);
         let overlays = hud_overlays::CameraOverlays {
-            vignette: self.vignette_shown().then_some((
+            vignette: (self.vignette_shown()
+                && !self.utility_enabled(
+                    sunrise_client::android_controls::utilities::Utility::NoVignette,
+                ))
+            .then_some((
                 fx.vignette_brightness,
                 lp.common
                     .lv
