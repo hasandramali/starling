@@ -1184,12 +1184,8 @@ impl crate::game::ClientGame<'_> {
                     self.client.keys.remove(&key);
                 }
                 self.touch_set_toggle(slot, down);
-                if slot == 1
-                    && !down
-                    && let Some(player) = lp.common.pl.player.as_mut()
-                {
-                    player.sprinting = false;
-                }
+                // Releasing sprint only releases its mapping. The motion tick owns sprint
+                // stop conditions and keeps the flag and movement-speed modifier in sync.
                 return;
             }
             if self.pad_in_menu()
@@ -1350,12 +1346,8 @@ impl crate::game::ClientGame<'_> {
             }
             let slot = usize::from(matches!(key, KeyCode::ControlLeft | KeyCode::ControlRight));
             self.touch_set_toggle(slot, down);
-            if slot == 1
-                && !down
-                && let Some(player) = lp.common.pl.player.as_mut()
-            {
-                player.sprinting = false;
-            }
+            // The motion tick decides when sprint ends; releasing Control alone does not
+            // stop it while forward remains held (the same path as a physical keyboard).
             for mapped in self.client.settings.keys.translate_all(key) {
                 match mapped {
                     Ok(code)
