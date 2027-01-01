@@ -39,7 +39,7 @@ public final class GameFolderProvider extends DocumentsProvider {
         return true;
     }
 
-    /** Looked up on each call: the player can allow shared storage while this process lives. */
+    /** Looked up on each call: startup can finish migration while this process lives. */
     private GameFolder folder() {
         Context context = getContext();
         return GameFolder.choose(context.getFilesDir(), StarlingActivity.sharedFolder(context));

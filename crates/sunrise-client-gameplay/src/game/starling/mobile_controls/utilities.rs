@@ -505,9 +505,9 @@ impl crate::game::ClientGame<'_> {
             let min = point.map(|v| f64::from(v) - 0.002);
             let max = point.map(|v| f64::from(v) + 1.002);
             if options.through_walls {
-                lines.cuboid_on_top(min, max, color, 1.5);
+                lines.cuboid_on_top(min, max, color, 2.75);
             } else {
-                lines.cuboid(min, max, color, 1.5);
+                lines.cuboid(min, max, color, 2.75);
             }
             if options.tracers {
                 let start = std::array::from_fn(|i| {
@@ -517,7 +517,7 @@ impl crate::game::ClientGame<'_> {
                     start,
                     end: point.map(|v| f64::from(v) + 0.5),
                     color,
-                    width: 1.0,
+                    width: 2.0,
                 };
                 if options.through_walls {
                     lines.on_top.push(line);

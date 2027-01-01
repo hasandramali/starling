@@ -885,8 +885,9 @@ impl crate::game::ClientGame<'_> {
         &self,
         lp: &crate::game::ClientTurn,
     ) -> bool {
-        self.controls_camera()
-            && (!self.client.camera_type.is_first_person() || lp.common.pl.sleeping.is_some())
+        self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam)
+            || (self.controls_camera()
+                && (!self.client.camera_type.is_first_person() || lp.common.pl.sleeping.is_some()))
     }
     /// Whether the player's own model shows in the world view (its body or,
     /// while invisible, only its armour and held items).

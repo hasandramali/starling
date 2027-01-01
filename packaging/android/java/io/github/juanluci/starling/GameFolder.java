@@ -69,14 +69,25 @@ final class GameFolder {
     }
 
     /**
-     * The folder the game uses, as android.rs game_folder chooses it: `shared` (null when not
-     * allowed), once the game has made it and moved the player's files there at a start, else
-     * the app's own files. This never makes the shared folder: the game renames an older Sunrise
-     * folder to it only when it is missing.
+     * Mirrors android.rs game_folder: app-owned external files after migration, the original
+     * shared tree while a copy is unfinished, or private player files until first startup.
+     * Resolving a document never creates or migrates the game tree.
      */
     static GameFolder choose(File own, String shared) {
         if (shared != null) {
             File folder = new File(shared);
+            // Match android.rs during a staged upgrade from the former shared-storage root.
+            File app = folder.getParentFile();
+            File storage = folder;
+            for (int i = 0; i < 4 && storage != null; i++) storage = storage.getParentFile();
+            if (app != null && storage != null
+                    && app.getName().startsWith("io.github.juanluci.starling")
+                    && !new File(folder, ".starling-storage-migrated").exists()) {
+                String id = app.getName();
+                File legacy = new File(storage, id.endsWith(".preview") ? "StarlingPreview"
+                        : id.endsWith(".dev") ? "StarlingDev" : "Starling");
+                if (legacy.isDirectory() && legacy.canRead()) return new GameFolder(legacy, false);
+            }
             boolean moved = new File(folder, "options.txt").exists()
                     || !new File(own, "options.txt").exists();
             if (folder.isDirectory() && moved) {

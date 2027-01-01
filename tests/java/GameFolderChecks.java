@@ -47,6 +47,7 @@ public final class GameFolderChecks {
     public static void main(String[] args) throws IOException {
         File work = new File(args[0]);
         choosing(new File(work, "choose"));
+        appStorageUpgrade(new File(work, "upgrade"));
         ids(new File(work, "ids"));
         opening(new File(work, "opening"));
         ownFiles(new File(work, "own"));
@@ -86,6 +87,28 @@ public final class GameFolderChecks {
         write(new File(shared, "options.txt"), "");
         check(GameFolder.choose(own, shared.getPath()).takesNew(GameFolder.ROOT),
                 "files moved: the shared folder");
+    }
+
+    /** The Files root follows a completed app-storage migration, preserving document IDs. */
+    private static void appStorageUpgrade(File storage) throws IOException {
+        File own = new File(storage, "private");
+        File legacy = new File(storage, "StarlingPreview");
+        File target = new File(storage, "Android/data/io.github.juanluci.starling.preview/files");
+        own.mkdirs();
+        target.mkdirs();
+        write(new File(legacy, "saves/Test/level.dat"), "original");
+        write(new File(target, "options.txt"), "partially copied");
+        GameFolder before = GameFolder.choose(own, target.getPath());
+        check(before.root().equals(legacy), "an unfinished migration exposes the original tree");
+        write(new File(target, "saves/Test/level.dat"), "copied");
+        write(new File(target, ".starling-storage-migrated"), "1");
+        GameFolder after = GameFolder.choose(own, target.getPath());
+        check(after.root().equals(target), "a completed migration exposes app-owned storage");
+        check("copied".equals(read(after.file("starling/saves/Test/level.dat"))),
+                "existing Files document IDs resolve in the new root");
+        check("original".equals(read(new File(legacy, "saves/Test/level.dat"))),
+                "the original world is retained");
+        check(after.takesNew(GameFolder.ROOT), "app-owned external storage accepts new documents");
     }
 
     /** Ids that leave the folder or are not canonical, for either kind of folder. */

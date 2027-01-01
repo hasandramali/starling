@@ -5375,7 +5375,11 @@ impl crate::game::ClientGame<'_> {
         // FishingHookRenderer's line, then DebugRenderer: chunk borders and
         // hitboxes (F3+G, F3+B).
         let mut lines = self.fishing_line(lp, alpha, size);
-        let g = self.debug_gizmos(lp, alpha as f32, camera.to_array());
+        let mut g = self.debug_gizmos(lp, alpha as f32, camera.to_array());
+        let mut player_esp = sunrise_client::gizmos::Gizmos::default();
+        self.player_esp_gizmos(lp, alpha as f32, &mut player_esp);
+        g.on_top.extend(player_esp.lines);
+        g.on_top.extend(player_esp.on_top);
         #[allow(unused_mut)]
         let mut finder = sunrise_client::gizmos::Gizmos::default();
         #[cfg(target_os = "android")]

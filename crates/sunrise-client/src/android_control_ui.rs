@@ -206,8 +206,8 @@ pub enum InGameMenuAction {
     ToggleMovementControl,
     ToggleKeyboardResizesScreen,
     ToggleUtility(Utility),
-    CycleUtilityZoom,
     ConfigureUtility(UtilityOption),
+    FinishUtilityTargets,
     AddUtilityButton(Utility),
     ToggleAnalogMovement,
     ToggleInteractionLook,
@@ -1831,11 +1831,7 @@ pub fn draw_goy_hud(
         }
         let label = custom.label();
 
-        let is_active_token = tc.held_custom_tokens().any(|tok| {
-            tok == custom.key
-                || (!custom.second_key.is_empty() && tok == custom.second_key)
-                || (!custom.third_key.is_empty() && tok == custom.third_key)
-        });
+        let is_active_token = tc.custom_button_held(i) || tc.custom_button_latched(i);
         let is_vmouse_on = custom.key == "mouse.virtual.toggle" && virtual_mouse;
         let utility_on = tc
             .settings
@@ -2091,6 +2087,34 @@ impl TouchUi {
 
         let (dw, dh, dx, dy, side_w, cx, cw, body_top, body_h) = hub_metrics(w, h);
         let content_pane = [cx - 4.0, body_top, cw + 8.0, body_h];
+        if self.utility_target_edit {
+            self.hub_scroll = self
+                .hub_scroll
+                .clamp(0.0, self.hub_max_scroll.get().max(0.0));
+            if phase == TouchPhase::Started {
+                self.hub_scroll_drag = Some((id, p[1], self.hub_scroll, false));
+            }
+            if let Some((owner, start, scroll, moved)) = self.hub_scroll_drag
+                && owner == id
+            {
+                let delta = p[1] - start;
+                let moved = moved || delta.abs() > 6.0;
+                if phase == TouchPhase::Moved {
+                    self.hub_scroll =
+                        (scroll - delta).clamp(0.0, self.hub_max_scroll.get().max(0.0));
+                    self.hub_scroll_drag = Some((owner, start, scroll, moved));
+                } else if matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled) {
+                    self.hub_scroll_drag = None;
+                    if !moved
+                        && phase == TouchPhase::Ended
+                        && inside([cx + cw - 84.0, body_top, 84.0, 30.0])
+                    {
+                        return Some(InGameMenuAction::FinishUtilityTargets);
+                    }
+                }
+            }
+            return Some(InGameMenuAction::Close);
+        }
 
         // A vertical swipe beginning on a slider scrolls the pane. Defer its
         // value until horizontal intent (or a tap) is known, so scrolling cannot
@@ -2723,7 +2747,7 @@ impl TouchUi {
         match self.hub_tab {
             5 => {
                 if inside([cx, body_y + 6.0, cw, 32.0]) {
-                    return Some(InGameMenuAction::CycleUtilityZoom);
+                    return Some(InGameMenuAction::Close);
                 }
                 for (index, kind) in Utility::ALL.into_iter().enumerate() {
                     let y = body_y + 52.0 + index as f32 * 78.0;
@@ -3248,6 +3272,60 @@ impl TouchUi {
             );
         }
 
+        if self.utility_target_edit {
+            ui.centered_fit(
+                Face::SemiBold,
+                11.0,
+                [cx, body_top, cw - 90.0, 30.0],
+                text_c,
+                &crate::lang::get("starling.finder.targets"),
+            );
+            ui.rounded(cx + cw - 84.0, body_top, 84.0, 30.0, 8.0, accent);
+            ui.centered_fit(
+                Face::SemiBold,
+                11.0,
+                [cx + cw - 84.0, body_top, 84.0, 30.0],
+                accent_fg,
+                &crate::lang::get("gui.done"),
+            );
+            let mut rows = vec![String::new()];
+            for ch in settings
+                .utilities
+                .finder
+                .targets
+                .chars()
+                .chain(std::iter::once('|'))
+            {
+                let row = rows.last_mut().unwrap();
+                let mut next = row.clone();
+                next.push(ch);
+                if !row.is_empty() && ui.measure(Face::Mono, 11.0, &next) > cw - 24.0 {
+                    rows.push(ch.to_string());
+                } else {
+                    row.push(ch);
+                }
+            }
+            let text_height = (body_h - 42.0).max(1.0);
+            let max_scroll = (rows.len() as f32 * 20.0 + 16.0 - text_height).max(0.0);
+            self.hub_max_scroll.set(max_scroll);
+            let scroll = self.hub_scroll.clamp(0.0, max_scroll);
+            ui.rounded(cx, body_top + 38.0, cw, text_height, 8.0, card_bg);
+            ui.set_clip(Some([cx + 6.0, body_top + 38.0, cw - 12.0, text_height]));
+            for (index, row) in rows.iter().enumerate() {
+                ui.text(
+                    Face::Mono,
+                    11.0,
+                    cx + 12.0,
+                    body_top + 46.0 + index as f32 * 20.0 - scroll,
+                    text_c,
+                    row,
+                );
+            }
+            ui.set_clip(None);
+            ui.finish();
+            return;
+        }
+
         // Scrollable Right Content Panel with scissor clip and tab transition slide
         let tab_slide = (1.0 - tab_ease) * 14.0;
         let content_height = match self.hub_tab {
@@ -3299,8 +3377,7 @@ impl TouchUi {
 
         match self.hub_tab {
             5 => {
-                let zoom = crate::lang::get("starling.utility.zoom_factor")
-                    .replace("{factor}", &settings.utilities.zoom_factor().to_string());
+                let zoom = crate::lang::get("starling.utility.zoom_fov");
                 ui.rounded(cx, body_y + 6.0, cw, 32.0, 8.0, card_bg);
                 ui.centered_fit(
                     Face::SemiBold,
@@ -5670,111 +5747,6 @@ pub fn draw_hud_editor(
             let cw3 = (cards_area_w - 16.0) / 3.0;
 
             match ed.props_tab {
-                3 => {
-                    if let Some(index) = ed.selected_custom
-                        && let Some(button) = tc.settings.custom_buttons.get(index)
-                    {
-                        let message_rect = [wx + 12.0, body_y, ww - 24.0, 40.0];
-                        ui.rounded(
-                            message_rect[0],
-                            message_rect[1],
-                            message_rect[2],
-                            40.0,
-                            8.0,
-                            st_card,
-                        );
-                        ui.border(
-                            message_rect[0],
-                            message_rect[1],
-                            message_rect[2],
-                            40.0,
-                            8.0,
-                            if ed.editing_message {
-                                st_cyan
-                            } else {
-                                st_border
-                            },
-                        );
-                        ui.text(
-                            Face::SemiBold,
-                            9.0,
-                            wx + 20.0,
-                            body_y + 3.0,
-                            st_muted,
-                            &crate::lang::get("starling.controls.quick_message"),
-                        );
-                        let message_hint = crate::lang::get("starling.controls.message_hint");
-                        ui.centered_fit(
-                            Face::Mono,
-                            10.0,
-                            [wx + 20.0, body_y + 18.0, ww - 40.0, 20.0],
-                            st_text,
-                            if button.chat_message.is_empty() {
-                                &message_hint
-                            } else {
-                                &button.chat_message
-                            },
-                        );
-                        ui.text(
-                            Face::SemiBold,
-                            9.0,
-                            wx + 12.0,
-                            body_y + 46.0,
-                            st_muted,
-                            &crate::lang::get("starling.controls.toggle_targets"),
-                        );
-                        let rows = ((box_h - 120.0) / 24.0).max(1.0) as usize;
-                        let page_size = rows * 2;
-                        let page = ed
-                            .shortcut_page
-                            .min(tc.settings.custom_buttons.len().saturating_sub(1) / page_size);
-                        let cell_w = (ww - 28.0) / 2.0;
-                        for (slot, (target, candidate)) in tc
-                            .settings
-                            .custom_buttons
-                            .iter()
-                            .enumerate()
-                            .skip(page * page_size)
-                            .take(page_size)
-                            .enumerate()
-                        {
-                            let rx = wx + 12.0 + (slot % 2) as f32 * (cell_w + 4.0);
-                            let ry = body_y + 68.0 + (slot / 2) as f32 * 24.0;
-                            if target != index {
-                                ui.m3_checkbox(
-                                    rx + 3.0,
-                                    ry + 2.0,
-                                    18.0,
-                                    button.toggle_targets.contains(&target),
-                                    "",
-                                );
-                                ui.centered_fit(
-                                    Face::SemiBold,
-                                    9.0,
-                                    [rx + 26.0, ry, cell_w - 28.0, 22.0],
-                                    st_text,
-                                    &format!("{}: {}", target + 1, candidate.label()),
-                                );
-                            }
-                        }
-                        let footer_y = box_y + box_h - 32.0;
-                        for (column, key) in
-                            ["starling.controls.previous", "starling.controls.next"]
-                                .into_iter()
-                                .enumerate()
-                        {
-                            let rx = wx + 12.0 + column as f32 * (cell_w + 4.0);
-                            ui.rounded(rx, footer_y, cell_w, 26.0, 8.0, st_card);
-                            ui.centered_fit(
-                                Face::SemiBold,
-                                10.0,
-                                [rx, footer_y, cell_w, 26.0],
-                                st_text,
-                                &crate::lang::get(key),
-                            );
-                        }
-                    }
-                }
                 0 => {
                     // Section Header + Right Style Selector Pill
                     ui.text(
@@ -6231,6 +6203,111 @@ pub fn draw_hud_editor(
             let cw3 = (cards_area_w - 16.0) / 3.0;
 
             match ed.props_tab {
+                3 => {
+                    if let Some(index) = ed.selected_custom
+                        && let Some(button) = tc.settings.custom_buttons.get(index)
+                    {
+                        let message_rect = [wx + 12.0, body_y, ww - 24.0, 40.0];
+                        ui.rounded(
+                            message_rect[0],
+                            message_rect[1],
+                            message_rect[2],
+                            40.0,
+                            8.0,
+                            st_card,
+                        );
+                        ui.border(
+                            message_rect[0],
+                            message_rect[1],
+                            message_rect[2],
+                            40.0,
+                            8.0,
+                            if ed.editing_message {
+                                st_cyan
+                            } else {
+                                st_border
+                            },
+                        );
+                        ui.text(
+                            Face::SemiBold,
+                            9.0,
+                            wx + 20.0,
+                            body_y + 3.0,
+                            st_muted,
+                            &crate::lang::get("starling.controls.quick_message"),
+                        );
+                        let message_hint = crate::lang::get("starling.controls.message_hint");
+                        ui.centered_fit(
+                            Face::Mono,
+                            10.0,
+                            [wx + 20.0, body_y + 18.0, ww - 40.0, 20.0],
+                            st_text,
+                            if button.chat_message.is_empty() {
+                                &message_hint
+                            } else {
+                                &button.chat_message
+                            },
+                        );
+                        ui.text(
+                            Face::SemiBold,
+                            9.0,
+                            wx + 12.0,
+                            body_y + 46.0,
+                            st_muted,
+                            &crate::lang::get("starling.controls.toggle_targets"),
+                        );
+                        let rows = ((box_h - 120.0) / 24.0).max(1.0) as usize;
+                        let page_size = rows * 2;
+                        let page = ed
+                            .shortcut_page
+                            .min(tc.settings.custom_buttons.len().saturating_sub(1) / page_size);
+                        let cell_w = (ww - 28.0) / 2.0;
+                        for (slot, (target, candidate)) in tc
+                            .settings
+                            .custom_buttons
+                            .iter()
+                            .enumerate()
+                            .skip(page * page_size)
+                            .take(page_size)
+                            .enumerate()
+                        {
+                            let rx = wx + 12.0 + (slot % 2) as f32 * (cell_w + 4.0);
+                            let ry = body_y + 68.0 + (slot / 2) as f32 * 24.0;
+                            if target != index {
+                                ui.m3_checkbox(
+                                    rx + 3.0,
+                                    ry + 2.0,
+                                    18.0,
+                                    button.toggle_targets.contains(&target),
+                                    "",
+                                );
+                                ui.centered_fit(
+                                    Face::SemiBold,
+                                    9.0,
+                                    [rx + 26.0, ry, cell_w - 28.0, 22.0],
+                                    st_text,
+                                    &format!("{}: {}", target + 1, candidate.label()),
+                                );
+                            }
+                        }
+                        let footer_y = box_y + box_h - 32.0;
+                        for (column, key) in
+                            ["starling.controls.previous", "starling.controls.next"]
+                                .into_iter()
+                                .enumerate()
+                        {
+                            let rx = wx + 12.0 + column as f32 * (cell_w + 4.0);
+                            ui.rounded(rx, footer_y, cell_w, 26.0, 8.0, st_card);
+                            ui.centered_fit(
+                                Face::SemiBold,
+                                10.0,
+                                [rx, footer_y, cell_w, 26.0],
+                                st_text,
+                                &crate::lang::get(key),
+                            );
+                        }
+                    }
+                }
                 0 => {
                     // Button Tab 0: Studio Style Header + 3 Cards (Transparency, Hint Text, Icon Badge) + Right Live Preview + Bottom Color Swatch Bar
                     ui.text(

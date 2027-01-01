@@ -16,7 +16,7 @@ struct LineOut {
     let difference = (b.xy / b.w - a.xy / a.w) * params.screen.xy;
     let direction = difference / max(length(difference), 0.00001);
     let side = select(-1.0, 1.0, vertex % 2u == 0u);
-    let thickness = max(1.25, width * params.screen.x / params.screen.z);
+    let thickness = max(1.75, width * params.screen.x / params.screen.z);
     let offset = vec2(-direction.y, direction.x) * side * thickness / params.screen.xy;
     var clip = select(a, b, vertex >= 2u);
     clip = vec4(clip.xy + offset * clip.w, clip.zw);

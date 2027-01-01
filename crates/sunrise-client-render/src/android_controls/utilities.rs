@@ -19,10 +19,11 @@ pub enum Utility {
     ChunkBorders,
     Hitboxes,
     NoVignette,
+    PlayerEsp,
 }
 
 impl Utility {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Fullbright,
         Self::Zoom,
         Self::NoBob,
@@ -37,6 +38,7 @@ impl Utility {
         Self::ChunkBorders,
         Self::Hitboxes,
         Self::NoVignette,
+        Self::PlayerEsp,
     ];
 
     /// Stable touch action token and translation keys for the utility and its description.
@@ -112,6 +114,11 @@ impl Utility {
                 "starling.utility.no_vignette",
                 "starling.utility.no_vignette_hint",
             ),
+            (
+                "utility:player_esp",
+                "starling.utility.player_esp",
+                "starling.utility.player_esp_hint",
+            ),
         ][self as usize]
     }
 
@@ -136,7 +143,6 @@ struct Toggle {
 #[serde(default)]
 pub struct Utilities {
     toggles: Vec<Toggle>,
-    zoom_level: u8,
     pub finder: FinderOptions,
     freecam_speed_level: u8,
 }
@@ -145,7 +151,6 @@ impl Default for Utilities {
     fn default() -> Self {
         Self {
             toggles: vec![Toggle::default(); Utility::ALL.len()],
-            zoom_level: 0,
             finder: FinderOptions::default(),
             freecam_speed_level: 1,
         }
@@ -418,14 +423,6 @@ impl Utilities {
     pub fn cycle_freecam_speed(&mut self) {
         self.freecam_speed_level = (self.freecam_speed_level % 5 + 1) % 5;
     }
-
-    pub fn zoom_factor(&self) -> f32 {
-        [2.0, 4.0, 8.0, 12.0][usize::from(self.zoom_level % 4)]
-    }
-
-    pub fn cycle_zoom(&mut self) {
-        self.zoom_level = (self.zoom_level % 4 + 1) % 4;
-    }
 }
 
 /// Fast camera magnification easing; releasing the hold returns to the exact unzoomed FOV.
@@ -527,11 +524,9 @@ mod tests {
         );
         assert_eq!(settings.binding(Utility::Fullbright), None);
         assert!(settings.enabled(Utility::Fullbright));
-        settings.cycle_zoom();
         let saved = serde_json::to_string(&settings).unwrap();
         let mut restored: Utilities = serde_json::from_str(&saved).unwrap();
         assert_eq!(restored.bound("key.keyboard.f6"), Some(Utility::Zoom));
-        assert_eq!(restored.zoom_factor(), 4.0);
         restored.bind(Utility::Zoom, None);
         assert_eq!(restored.bound("key.keyboard.f6"), None);
         assert!(restored.enabled(Utility::Fullbright));

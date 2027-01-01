@@ -71,6 +71,7 @@ impl ClientGame<'_> {
         lp: &crate::game::ClientTurn,
     ) -> [bool; 2] {
         if self.overlay_holds_view()
+            || self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Zoom)
             || self.utility_enabled(sunrise_client::android_controls::utilities::Utility::Freecam)
         {
             [false; 2]

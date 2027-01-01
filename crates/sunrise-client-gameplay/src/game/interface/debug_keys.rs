@@ -1287,6 +1287,50 @@ impl crate::game::ClientGame<'_> {
         use sunrise_client::clipboard::Clipboard;
         self.client.clipboard.0.set(text);
     }
+    /// Hitbox-style overlay for live player replicas, independent of mesh visibility and chunks.
+    /// A server removal removes the overlay too; no stale positions are retained.
+    pub(in crate::game) fn player_esp_gizmos(
+        &self,
+        lp: &crate::game::ClientTurn,
+        alpha: f32,
+        g: &mut Gizmos,
+    ) {
+        if !self.utility_enabled(sunrise_client::android_controls::utilities::Utility::PlayerEsp) {
+            return;
+        }
+        let store = self.client.replica_store.view();
+        for (key, mob) in lp.common.lv.bodies.mobs.iter() {
+            let Some(base) = store.base(key) else {
+                continue;
+            };
+            if base.kind != mod_api::__private::entity_types::PLAYER
+                || base.is_removed()
+                || self.client.replicas.is_local_key(key)
+            {
+                continue;
+            }
+            let now = base.position();
+            let Some(pose) = self.client.replicas.live_pose(key) else {
+                continue;
+            };
+            let pos = [
+                pose.old_pos.x + f64::from(alpha) * (now.x - pose.old_pos.x),
+                pose.old_pos.y + f64::from(alpha) * (now.y - pose.old_pos.y),
+                pose.old_pos.z + f64::from(alpha) * (now.z - pose.old_pos.z),
+            ];
+            g.hitbox(
+                pos,
+                (mob.width(), mob.height()),
+                mob.eye_height() as f32,
+                true,
+                (
+                    pose.old_pitch + alpha * (base.pitch - pose.old_pitch),
+                    pose.old_head_yaw + alpha * (pose.head_yaw - pose.old_head_yaw),
+                ),
+            );
+        }
+    }
+
     /// The debug renderers' gizmos for a frame (`DebugRenderer.emitGizmos`).
     pub fn debug_gizmos(
         &self,

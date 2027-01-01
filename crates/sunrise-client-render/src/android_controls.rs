@@ -210,8 +210,8 @@ pub struct TouchControls {
     pub editor: Option<editor::Editor>,
     fingers: BTreeMap<u64, (Role, [f32; 2])>,
     passthrough_fingers: BTreeSet<u64>,
-    custom_fingers: BTreeMap<u64, String>,
-    latched_custom: BTreeSet<String>,
+    custom_fingers: BTreeMap<u64, custom::Press>,
+    latched_custom: BTreeMap<usize, Vec<String>>,
     // LOOKUP: session visibility membership; traversal never drives input order.
     hidden_custom: BTreeSet<usize>,
     latched_controls: u16,
@@ -265,7 +265,7 @@ impl Default for TouchControls {
             fingers: BTreeMap::new(),
             passthrough_fingers: BTreeSet::new(),
             custom_fingers: BTreeMap::new(),
-            latched_custom: BTreeSet::new(),
+            latched_custom: BTreeMap::new(),
             hidden_custom: BTreeSet::new(),
             latched_controls: 0,
             custom_events: Vec::new(),
@@ -331,11 +331,9 @@ impl TouchControls {
         }
         set_current_hud_opacity_scale(self.hud_opacity_scale);
         if self.hud_opacity_scale <= 0.001
-            && (!self.fingers.is_empty()
-                || !self.custom_fingers.is_empty()
-                || !self.latched_custom.is_empty())
+            && (!self.fingers.is_empty() || !self.custom_fingers.is_empty())
         {
-            self.clear();
+            self.cancel_contacts();
         }
     }
 

@@ -417,9 +417,8 @@
   "starling.utility.on": "Açık",
   "starling.utility.title": "Araçlar",
   "starling.utility.zoom": "Yakınlaştırma",
-  "starling.utility.zoom_factor": "Yakınlaştırma: {factor}× (değiştirmek için dokun)",
   "starling.utility.hold": "Basılı tut",
-  "starling.utility.zoom_hint": "Yakınlaştırmak için atanan klavye veya dokunmatik tuşu basılı tut.",
+  "starling.utility.zoom_hint": "30° görüş açısına yumuşakça yaklaşmak ve elleri gizlemek için basılı tut; bırakınca normal görünüme dön.",
   "starling.utility.freecam": "Serbest kamera",
   "starling.utility.freecam_hint": "Hareket, zıplama ve eğilme ile kamerayı yönlendir; koşma hızı artırır. Bedenin yerinde kalır.",
   "starling.utility.block_finder": "Blok / sandık bulucu",
@@ -463,5 +462,8 @@
   "starling.controls.message_hint": "Mesaj girmek için dokun; kapatmak için boş bırak",
   "starling.controls.toggle_targets": "Seçili tuşları göster/gizle",
   "starling.controls.previous": "Önceki tuşlar",
-  "starling.controls.next": "Sonraki tuşlar"
+  "starling.controls.next": "Sonraki tuşlar",
+  "starling.utility.player_esp": "Oyuncu ESP",
+  "starling.utility.player_esp_hint": "Takip edilen oyuncuların hitbox çizgilerini duvarların arkasında ve görünmeyen chunklarda gösterir.",
+  "starling.utility.zoom_fov": "Basılı tutarak yakınlaştır · 30° FOV · eller gizli"
 }

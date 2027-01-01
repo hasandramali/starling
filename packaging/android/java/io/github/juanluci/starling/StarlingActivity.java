@@ -160,20 +160,10 @@ public class StarlingActivity extends NativeActivity {
     /** The game has drawn: the window may show (firstFrame). */
     private volatile boolean drawn;
 
-    /** Shared storage's Starling folder when the player allowed the app to use it, else null:
-     *  StarlingDev for Starling Dev (build_apk.py --dev) and StarlingPreview for Starling Preview
-     *  (--preview), which keep out of the release's. */
+    /** App-owned game files, also exposed through GameFolderProvider in Android's Files app. */
     static String sharedFolder(Context context) {
-        boolean allowed = Build.VERSION.SDK_INT >= 30
-                ? Environment.isExternalStorageManager()
-                : context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                        == PackageManager.PERMISSION_GRANTED;
-        String id = context.getPackageName();
-        String name = id.endsWith(".dev") ? "StarlingDev"
-                : id.endsWith(".preview") ? "StarlingPreview" : "Starling";
-        return allowed
-                ? new File(Environment.getExternalStorageDirectory(), name).getPath()
-                : null;
+        File folder = context.getExternalFilesDir(null);
+        return folder == null ? null : folder.getPath();
     }
 
     public void openDiagnostics() {
@@ -724,7 +714,7 @@ public class StarlingActivity extends NativeActivity {
         return names.toString();
     }
 
-    /** Whether the player allowed the Starling folder (they may have just come back from it). */
+    /** Whether Android currently offers the app-owned game directory; no storage grant needed. */
     public boolean fileAccessAllowed() {
         return sharedFolder(this) != null;
     }

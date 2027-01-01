@@ -263,6 +263,12 @@ pub fn choices(raw_keys: bool) -> Vec<(String, String)> {
             .collect()
     }
 }
+/// A finger owns one button and its complete chord, even when another button shares a key.
+pub(super) struct Press {
+    button: Option<usize>,
+    tokens: Vec<String>,
+}
+
 impl TouchControls {
     pub(super) fn inventory_token(control: Control) -> Option<&'static str> {
         match control {
@@ -286,12 +292,16 @@ impl TouchControls {
             && self.custom_at(point).is_none()
             && let Some(token) = self.control_at(point).and_then(Self::inventory_token)
         {
-            let pressed = !self.custom_fingers.values().any(|v| v == token);
-            self.custom_fingers.insert(id, token.into());
+            let before = self.custom_token_set();
+            self.custom_fingers.insert(
+                id,
+                Press {
+                    button: None,
+                    tokens: vec![token.into()],
+                },
+            );
             self.fingers.insert(id, (Role::Ignore, point));
-            if pressed {
-                self.custom_events.push((token.into(), true));
-            }
+            self.custom_token_edges(before);
             return true;
         }
         false
@@ -396,22 +406,18 @@ impl TouchControls {
                 continue;
             }
             self.hidden_custom.insert(index);
-            let tokens = self.settings.custom_buttons[index].active_tokens();
-            if let Some(key) = tokens.first() {
-                let fingers: Vec<_> = self
-                    .custom_fingers
-                    .iter()
-                    .filter_map(|(&id, token)| (token == key).then_some(id))
-                    .collect();
-                for id in fingers {
-                    self.custom_fingers.remove(&id);
-                    self.fingers.insert(id, (Role::Ignore, [0.0; 2]));
-                }
-                for token in &tokens {
-                    self.latched_custom.remove(token);
-                }
-                self.release_custom_key(key.clone());
+            let before = self.custom_token_set();
+            let fingers: Vec<_> = self
+                .custom_fingers
+                .iter()
+                .filter_map(|(&id, press)| (press.button == Some(index)).then_some(id))
+                .collect();
+            for id in fingers {
+                self.custom_fingers.remove(&id);
+                self.fingers.insert(id, (Role::Ignore, [0.0; 2]));
             }
+            self.latched_custom.remove(&index);
+            self.custom_token_edges(before);
         }
     }
     pub fn custom_at(&self, point: [f32; 2]) -> Option<usize> {
@@ -427,188 +433,138 @@ impl TouchControls {
         started: bool,
         ended: bool,
     ) -> bool {
-        if let Some(key) = self.custom_fingers.get(&id).cloned() {
-            if ended {
-                self.custom_fingers.remove(&id);
-                self.fingers.remove(&id);
-                self.release_custom_key(key);
-                return true;
-            }
-            // If this custom button has Pass-through enabled in gameplay, let TouchControls::update
-            // also compute camera look delta for this finger!
+        if self.custom_fingers.contains_key(&id) {
             let passthrough = !self.in_menu
                 && self
                     .fingers
                     .get(&id)
                     .is_some_and(|(r, _)| matches!(r, Role::Look { .. }));
-            // A finger that slides off its button onto another swipeable one lets go of the first
-            // and presses the second, as a finger from outside does. Before, a held finger kept
-            // its first button whatever it slid onto (#1173, #554: swiping from a hotbar + Use
-            // button to the next did only the first). A pass-through button's finger turns the
-            // view and stays.
+            if ended {
+                let before = self.custom_token_set();
+                self.custom_fingers.remove(&id);
+                self.fingers.remove(&id);
+                self.custom_token_edges(before);
+                return true;
+            }
             if !started
                 && !passthrough
                 && let Some(index) = self.custom_at(point)
                 && self.custom_placement(index).swipeable
-                && let Some(btn) = self.settings.custom_buttons.get(index)
+                && self
+                    .custom_fingers
+                    .get(&id)
+                    .is_some_and(|p| p.button != Some(index))
             {
-                let active = btn.active_tokens();
-                if let Some(next) = active.first().cloned()
-                    && next != key
-                    && !self.custom_fingers.values().any(|k| *k == next)
-                    && !self.latched_custom.contains(&next)
-                {
-                    self.custom_fingers.remove(&id);
-                    self.release_custom_key(key);
-                    self.custom_fingers.insert(id, next.clone());
-                    self.custom_events.push((next, true));
-                    for extra in active.into_iter().skip(1) {
-                        self.custom_events.push((extra, true));
-                    }
-                    self.clicked = true;
-                }
+                let before = self.custom_token_set();
+                self.custom_fingers.remove(&id);
+                self.custom_token_edges(before);
+                let before = self.custom_token_set();
+                let tokens = self.settings.custom_buttons[index].active_tokens();
+                self.custom_fingers.insert(
+                    id,
+                    Press {
+                        button: Some(index),
+                        tokens,
+                    },
+                );
+                self.custom_token_edges(before);
+                self.clicked = true;
             }
             return !passthrough;
         }
-        // Swipeable custom buttons activate when a moving finger slides over them.
-        if !started
-            && !ended
-            && let Some(index) = self.custom_at(point)
-        {
-            let placement = self.custom_placement(index);
-            if placement.swipeable
-                && let Some(btn) = self.settings.custom_buttons.get(index)
-            {
-                let key = btn.key.clone();
-                let second_key = btn.second_key.clone();
-                let third_key = btn.third_key.clone();
-                if key != "key.keyboard.unknown"
-                    && !self.custom_fingers.values().any(|k| *k == key)
-                    && !self.latched_custom.contains(&key)
-                {
-                    self.custom_fingers.insert(id, key.clone());
-                    self.custom_events.push((key, true));
-                    for extra in [second_key, third_key] {
-                        if !extra.is_empty()
-                            && CustomButton::valid_token(&extra)
-                            && extra != "key.keyboard.unknown"
-                        {
-                            self.custom_events.push((extra, true));
-                        }
-                    }
-                    self.clicked = true;
-                }
-            }
+        if ended {
+            return false;
         }
-        if started
-            && let Some(index) = self.custom_at(point)
-            && let Some(btn) = self.settings.custom_buttons.get(index)
-        {
-            let active = btn.active_tokens();
-            let Some(key) = active.first().cloned() else {
-                return false;
-            };
-            let extras: Vec<String> = active.into_iter().skip(1).collect();
-            let placement = self.custom_placement(index);
-            self.clicked = true;
-            let shortcut = !btn.chat_message.trim().is_empty()
-                || !btn.toggle_targets.is_empty()
-                || self.settings.utilities.action(&key).is_some()
-                || extras
-                    .iter()
-                    .any(|token| self.settings.utilities.action(token).is_some());
-            if placement.toggleable && key != "mouse.virtual.toggle" && !shortcut {
-                let now_on = !self.latched_custom.remove(&key);
-                if now_on {
-                    self.latched_custom.insert(key.clone());
-                }
-                self.custom_events.push((key, now_on));
-                for extra in extras {
-                    if now_on {
-                        self.latched_custom.insert(extra.clone());
-                    } else {
-                        self.latched_custom.remove(&extra);
-                    }
-                    self.custom_events.push((extra, now_on));
-                }
-                if !placement.passthrough || self.in_menu {
-                    self.fingers.insert(id, (Role::Ignore, point));
-                    return true;
-                }
-                return false;
+        let Some(index) = self.custom_at(point) else {
+            return false;
+        };
+        let placement = self.custom_placement(index);
+        if !started && !placement.swipeable {
+            return false;
+        }
+        let btn = &self.settings.custom_buttons[index];
+        let tokens = btn.active_tokens();
+        if tokens.is_empty() {
+            return false;
+        }
+        let shortcut = !btn.chat_message.trim().is_empty()
+            || !btn.toggle_targets.is_empty()
+            || tokens
+                .iter()
+                .any(|t| self.settings.utilities.action(t).is_some());
+        let before = self.custom_token_set();
+        self.clicked = true;
+        if started && placement.toggleable && btn.key != "mouse.virtual.toggle" && !shortcut {
+            if self.latched_custom.remove(&index).is_none() {
+                self.latched_custom.insert(index, tokens);
             }
-            let pressed = !self.custom_fingers.values().any(|k| *k == key)
-                && !self.latched_custom.contains(&key);
-            self.custom_fingers.insert(id, key.clone());
-            if pressed {
-                self.custom_events.push((key, true));
-                for extra in extras {
-                    self.custom_events.push((extra, true));
-                }
-            }
-            if placement.passthrough && !self.in_menu {
-                self.fingers.insert(
-                    id,
-                    (
-                        Role::Look {
-                            start: point,
-                            since: Instant::now(),
-                            dragged: true,
-                            held_use: false,
-                            committed: false,
-                        },
-                        point,
-                    ),
-                );
-            } else {
+            self.custom_token_edges(before);
+            if !placement.passthrough || self.in_menu {
                 self.fingers.insert(id, (Role::Ignore, point));
+                return true;
             }
-            return true;
+            return false;
         }
-        false
+        self.custom_fingers.insert(
+            id,
+            Press {
+                button: Some(index),
+                tokens,
+            },
+        );
+        self.custom_token_edges(before);
+        if placement.passthrough && !self.in_menu {
+            self.fingers.insert(
+                id,
+                (
+                    Role::Look {
+                        start: point,
+                        since: Instant::now(),
+                        dragged: true,
+                        held_use: false,
+                        committed: false,
+                    },
+                    point,
+                ),
+            );
+        } else {
+            self.fingers.insert(id, (Role::Ignore, point));
+        }
+        true
     }
-    /// Lets go of `key`, which a finger stopped holding, and of the second and third keys of the
-    /// buttons it is the key of: unless another finger still holds it or it is latched.
-    fn release_custom_key(&mut self, key: String) {
-        if self.custom_fingers.values().any(|k| *k == key) || self.latched_custom.contains(&key) {
-            return;
-        }
-        let mut extra_tokens = Vec::new();
-        for btn in &self.settings.custom_buttons {
-            let active = btn.active_tokens();
-            if active.first() == Some(&key) {
-                for extra in active.into_iter().skip(1) {
-                    if !self.latched_custom.contains(&extra) && !extra_tokens.contains(&extra) {
-                        extra_tokens.push(extra);
-                    }
-                }
-            }
-        }
-        self.custom_events.push((key, false));
-        for extra in extra_tokens {
-            self.custom_events.push((extra, false));
-        }
-    }
+
+    /// The actual chord owners; sharing W never activates a different button's A or D.
     pub fn held_custom_tokens(&self) -> impl Iterator<Item = &str> {
-        let extra_tokens = self
-            .settings
-            .custom_buttons
-            .iter()
-            .filter(|btn| {
-                !btn.key.is_empty()
-                    && btn.key != "key.keyboard.unknown"
-                    && (self.custom_fingers.values().any(|k| *k == btn.key)
-                        || self.latched_custom.contains(&btn.key))
-            })
-            .flat_map(|btn| [btn.second_key.as_str(), btn.third_key.as_str()])
-            .filter(|t| {
-                !t.is_empty() && *t != "key.keyboard.unknown" && CustomButton::valid_token(t)
-            });
         self.custom_fingers
             .values()
-            .chain(self.latched_custom.iter())
+            .flat_map(|p| p.tokens.iter())
+            .chain(self.latched_custom.values().flatten())
             .map(String::as_str)
-            .chain(extra_tokens)
+    }
+    pub fn custom_button_held(&self, index: usize) -> bool {
+        self.custom_fingers
+            .values()
+            .any(|p| p.button == Some(index))
+    }
+    pub fn custom_button_latched(&self, index: usize) -> bool {
+        self.latched_custom.contains_key(&index)
+    }
+    fn custom_token_set(&self) -> std::collections::BTreeSet<String> {
+        self.held_custom_tokens().map(str::to_owned).collect()
+    }
+    /// Emit an edge only when the last owner releases or the first owner presses a token.
+    fn custom_token_edges(&mut self, before: std::collections::BTreeSet<String>) {
+        let after = self.custom_token_set();
+        self.custom_events
+            .extend(before.difference(&after).cloned().map(|t| (t, false)));
+        // Preserve the button's action order (chat before visibility, or primary before extras).
+        let mut added = std::collections::BTreeSet::new();
+        let presses: Vec<_> = self
+            .held_custom_tokens()
+            .filter(|t| !before.contains(*t) && added.insert((*t).to_owned()))
+            .map(|t| (t.to_owned(), true))
+            .collect();
+        self.custom_events.extend(presses);
     }
     pub fn has_pending_key_events(&self) -> bool {
         !self.custom_events.is_empty()
@@ -617,28 +573,24 @@ impl TouchControls {
         std::mem::take(&mut self.custom_events)
     }
     pub(super) fn clear_custom(&mut self) {
-        let mut keys: std::collections::BTreeSet<_> = std::mem::take(&mut self.custom_fingers)
-            .into_values()
-            .collect();
-        keys.extend(std::mem::take(&mut self.latched_custom));
-        let mut all_tokens = keys.clone();
-        for btn in &self.settings.custom_buttons {
-            if keys.contains(&btn.key)
-                || (!btn.second_key.is_empty() && keys.contains(&btn.second_key))
-                || (!btn.third_key.is_empty() && keys.contains(&btn.third_key))
-            {
-                for extra in [&btn.key, &btn.second_key, &btn.third_key] {
-                    if !extra.is_empty()
-                        && CustomButton::valid_token(extra)
-                        && extra != "key.keyboard.unknown"
-                    {
-                        all_tokens.insert(extra.clone());
-                    }
-                }
-            }
-        }
-        self.custom_events
-            .extend(all_tokens.into_iter().map(|k| (k, false)));
+        let before = self.custom_token_set();
+        self.custom_fingers.clear();
+        self.latched_custom.clear();
+        self.custom_token_edges(before);
+    }
+    /// Cancel contact with the screen, keeping explicit toggle buttons until tapped again.
+    pub fn cancel_contacts(&mut self) {
+        let builtins = self.latched_controls;
+        let sprint = self.sprint_latched;
+        // Keep held toggle tokens out of the release batch while clearing ordinary fingers.
+        let before = self.custom_token_set();
+        self.custom_fingers.clear();
+        self.custom_token_edges(before);
+        let latches = std::mem::take(&mut self.latched_custom);
+        self.clear();
+        self.latched_custom = latches;
+        self.latched_controls = builtins;
+        self.sprint_latched = sprint;
     }
     pub(super) fn draw_custom(&self, b: &mut HudBatch, a: &HudAtlas) {
         let hud_scale = if self.editor.is_some() {
@@ -661,13 +613,13 @@ impl TouchControls {
             }
             let [nx, ny, nw, nh] = p.rect(self.aspect());
             let rect = [nx * b.width, ny * b.height, nw * b.width, nh * b.height];
-            let held = self.custom_fingers.values().any(|key| *key == button.key);
+            let held = self.custom_button_held(i);
             let utility_on = self
                 .settings
                 .utilities
                 .action(&button.key)
                 .is_some_and(|kind| self.settings.utilities.enabled(kind));
-            let toggled = self.latched_custom.contains(&button.key) || utility_on;
+            let toggled = self.custom_button_latched(i) || utility_on;
             let pressed = held || toggled;
             let base_opacity = if self.editor.is_some() {
                 p.opacity.max(0.25)
@@ -696,6 +648,65 @@ impl TouchControls {
 }
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn chords_with_the_same_primary_key_have_independent_owners() {
+        let mut t = TouchControls::default();
+        t.viewport(1920, 1080);
+        for (i, extra) in ["", "key.keyboard.d", "key.keyboard.a"]
+            .into_iter()
+            .enumerate()
+        {
+            let mut button = CustomButton::new("key.keyboard.w".into(), i);
+            button.second_key = extra.into();
+            t.settings.custom_buttons.push(button);
+        }
+        let [w, wd, wa] = [0, 1, 2].map(|i| t.custom_placement(i).center);
+        t.update(1, w, true, false);
+        assert_eq!(t.key_events(), [("key.keyboard.w".into(), true)]);
+        assert_eq!(
+            t.held_custom_tokens().collect::<Vec<_>>(),
+            ["key.keyboard.w"]
+        );
+        assert!(!t.custom_button_held(1) && !t.custom_button_held(2));
+        t.update(2, wd, true, false);
+        assert_eq!(t.key_events(), [("key.keyboard.d".into(), true)]);
+        t.update(3, wa, true, false);
+        assert_eq!(t.key_events(), [("key.keyboard.a".into(), true)]);
+        t.update(2, wd, false, true);
+        assert_eq!(t.key_events(), [("key.keyboard.d".into(), false)]);
+        t.update(1, w, false, true);
+        assert!(t.key_events().is_empty());
+        t.update(3, wa, false, true);
+        let releases = t.key_events();
+        assert_eq!(releases.len(), 2);
+        assert!(releases.contains(&("key.keyboard.w".into(), false)));
+        assert!(releases.contains(&("key.keyboard.a".into(), false)));
+    }
+
+    #[test]
+    fn explicit_toggles_survive_contact_cancellation_until_the_next_tap() {
+        let mut t = TouchControls::default();
+        t.viewport(1920, 1080);
+        let mut button = CustomButton::new("key.keyboard.left.shift".into(), 0);
+        for p in &mut button.layouts {
+            p.toggleable = true;
+        }
+        t.settings.custom_buttons.push(button);
+        let p = t.custom_placement(0).center;
+        t.update(1, p, true, false);
+        t.update(1, p, false, true);
+        assert_eq!(t.key_events(), [("key.keyboard.left.shift".into(), true)]);
+        t.cancel_contacts();
+        assert!(t.key_events().is_empty());
+        assert!(t.custom_button_latched(0));
+        assert!(
+            t.held_custom_tokens()
+                .any(|k| k == "key.keyboard.left.shift")
+        );
+        t.update(2, p, true, false);
+        assert_eq!(t.key_events(), [("key.keyboard.left.shift".into(), false)]);
+    }
+
     #[test]
     fn shortcut_only_buttons_emit_once_per_press_and_groups_release_hidden_keys() {
         let mut controls = TouchControls::default();

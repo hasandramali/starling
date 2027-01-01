@@ -1833,7 +1833,7 @@ impl crate::game::ClientGame<'_> {
             )
         {
             use sunrise_client::android_control_ui::InGameMenuAction;
-            self.client.mobile.controls.clear();
+            self.client.mobile.controls.cancel_contacts();
             self.client.mobile.controls.ignore(t.id);
             // The hub answers a finger on an empty part of it with `Close` too, to keep it from the
             // game: only a tap that did something (an action, or a page, tab or dialog changed)
@@ -2001,11 +2001,15 @@ impl crate::game::ClientGame<'_> {
                 InGameMenuAction::ToggleUtility(kind) => {
                     self.mobile_toggle_utility(kind);
                 }
+                InGameMenuAction::FinishUtilityTargets => {
+                    self.android_preset_typing(&Output::Enter);
+                }
                 InGameMenuAction::ConfigureUtility(option) => {
                     use sunrise_client::android_controls::utilities::UtilityOption;
                     match option {
                         UtilityOption::Targets => {
                             self.client.mobile.ui.utility_target_edit = true;
+                            self.client.mobile.ui.hub_scroll = f32::MAX;
                             mobile_platform::show(
                                 &self
                                     .client
@@ -2034,10 +2038,6 @@ impl crate::game::ClientGame<'_> {
                             .finder
                             .change(other),
                     }
-                    self.client.mobile.controls.settings.save()?;
-                }
-                InGameMenuAction::CycleUtilityZoom => {
-                    self.client.mobile.controls.settings.utilities.cycle_zoom();
                     self.client.mobile.controls.settings.save()?;
                 }
                 InGameMenuAction::AddUtilityButton(kind) => {
@@ -2469,7 +2469,7 @@ impl crate::game::ClientGame<'_> {
                 Output::Text(text) => targets.extend(
                     text.chars()
                         .filter(|c| !c.is_control())
-                        .take(256usize.saturating_sub(targets.chars().count())),
+                        .take(4096usize.saturating_sub(targets.chars().count())),
                 ),
                 Output::Backspace => {
                     targets.pop();
@@ -2482,6 +2482,11 @@ impl crate::game::ClientGame<'_> {
                     }
                 }
                 _ => {}
+            }
+            if matches!(out, Output::Text(_) | Output::Backspace) {
+                self.client.mobile.ui.hub_scroll = f32::MAX;
+            } else if !self.client.mobile.ui.utility_target_edit {
+                self.client.mobile.ui.hub_scroll = 0.0;
             }
             self.client.settings.touch = self.client.mobile.controls.settings.clone();
             return true;
@@ -2516,7 +2521,6 @@ impl crate::game::ClientGame<'_> {
         lp: &mut crate::game::ClientTurn,
         cancelled: bool,
     ) {
-        self.client.mobile.ui.clear_modifiers();
         if cancelled && matches!(self.client.screen, Screen::Inventory | Screen::Creative) {
             self.client.inv_clicks = Default::default();
             self.client.inv_drag = None;
@@ -2538,7 +2542,7 @@ impl crate::game::ClientGame<'_> {
         if cancelled {
             self.client.mobile.hardware_keys.clear();
             mobile_platform::cancel_vibration();
-            self.client.mobile.controls.clear();
+            self.client.mobile.controls.cancel_contacts();
             self.client.mobile.touch_aim = None;
         }
         self.android_custom_events(lp);

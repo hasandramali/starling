@@ -598,9 +598,8 @@
   "starling.utility.on": "On",
   "starling.utility.title": "Utilities",
   "starling.utility.zoom": "Zoom",
-  "starling.utility.zoom_factor": "Zoom: {factor}× (tap to change)",
   "starling.utility.hold": "Hold",
-  "starling.utility.zoom_hint": "Hold the assigned key or touch button to zoom smoothly.",
+  "starling.utility.zoom_hint": "Hold the binding to smoothly zoom to 30° and hide hands; release to restore the view.",
   "starling.utility.freecam": "Freecam",
   "starling.utility.freecam_hint": "Move the camera with movement, jump and sneak; sprint boosts speed. Your body stays behind.",
   "starling.utility.block_finder": "Block / chest finder",
@@ -644,5 +643,8 @@
   "starling.controls.message_hint": "Tap to enter a message; leave empty to disable",
   "starling.controls.toggle_targets": "Toggle selected buttons (show/hide)",
   "starling.controls.previous": "Previous targets",
-  "starling.controls.next": "Next targets"
+  "starling.controls.next": "Next targets",
+  "starling.utility.player_esp": "Player ESP",
+  "starling.utility.player_esp_hint": "Show hitbox-style outlines for tracked players, through walls and outside visible chunks.",
+  "starling.utility.zoom_fov": "Hold zoom · 30° FOV · hide hands"
 }

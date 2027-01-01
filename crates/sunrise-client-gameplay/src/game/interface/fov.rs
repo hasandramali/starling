@@ -43,15 +43,22 @@ impl ClientGame<'_> {
         }
     }
 
-    /// The active utility magnification, independent of the player's saved FOV.
-    pub(in crate::game) fn utility_zoom_factor(&self) -> f32 {
+    /// Smoothed hold progress; a completed utility zoom uses a 30 degree field of view.
+    pub(in crate::game) fn utility_zoom_progress(&self) -> f32 {
         #[cfg(target_os = "android")]
         {
-            1.0 + (self.client.mobile.controls.settings.utilities.zoom_factor() - 1.0)
-                * self.client.mobile.zoom_progress
+            self.client.mobile.zoom_progress
         }
         #[cfg(not(target_os = "android"))]
-        1.0
+        {
+            0.0
+        }
+    }
+
+    /// Utility-only magnification for mouse and gyro sensitivity at the current ease progress.
+    pub(in crate::game) fn utility_zoom_factor(&self) -> f32 {
+        let base = self.client.settings.fov.clamp(1.0, 179.0);
+        base / (base + (base.min(30.0) - base) * self.utility_zoom_progress())
     }
 
     /// `Player.isScoping`: the active use began with a spyglass.
@@ -290,12 +297,8 @@ impl ClientGame<'_> {
         } else {
             vanilla
         };
-        let zoom = self.utility_zoom_factor();
-        if zoom > 1.0 {
-            (degrees / zoom).clamp(1.0, 179.0)
-        } else {
-            degrees
-        }
+        let target = degrees.min(30.0);
+        degrees + (target - degrees) * self.utility_zoom_progress()
     }
     /// How many times the view is magnified right now: the player's field of
     /// view over the one actually in use, and 1 when nothing is zooming.

@@ -18,7 +18,7 @@ use winit::platform::android::activity::AndroidApp;
 
 static APP: OnceLock<AndroidApp> = OnceLock::new();
 static ARGS: OnceLock<Vec<String>> = OnceLock::new();
-/// Shared storage's Starling folder, when the player allowed the app to use it.
+/// The app-owned external files directory supplied by Android.
 static SHARED_FOLDER: OnceLock<PathBuf> = OnceLock::new();
 
 /// `StarlingActivity.onStorage`, called on the UI thread before the game's thread starts.
@@ -751,26 +751,32 @@ fn hide_from_gallery(home: &Path) {
     }
 }
 
-/// The game folder: shared storage's once allowed (and what the player made in the app's own
-/// files moved there the first time), else the app's own files. Notes for the log, which
-/// starts after. GameFolder.choose (Java) makes the same choice for the Files app.
+/// The app-owned external game folder, adopting earlier shared-storage and private game files.
+/// Copies finish before their paths are published; a failed legacy migration keeps its source
+/// active. GameFolder.choose (Java) mirrors this choice for Android's Files app.
 fn game_folder(private: &Path, notes: &mut Vec<String>) -> PathBuf {
     let Some(shared) = SHARED_FOLDER.get() else {
         return private.to_path_buf();
     };
-    let earlier = shared.with_file_name("Sunrise");
-    if !shared.exists() && earlier.join("options.txt").exists() {
-        match std::fs::rename(&earlier, shared) {
+    // Upgrades keep the old shared-storage tree intact. Stage each absent entry before publishing
+    // it; a failed copy resumes next launch and the old tree remains authoritative until complete.
+    if let Some(legacy) = legacy_shared_folder(shared)
+        && legacy.is_dir()
+        && !shared.join(".starling-storage-migrated").exists()
+    {
+        match migrate_legacy_folder(&legacy, shared) {
             Ok(()) => notes.push(format!(
-                "Sunrise: renamed {} to {}",
-                earlier.display(),
+                "Starling: copied {} to {}",
+                legacy.display(),
                 shared.display()
             )),
-            Err(e) => notes.push(format!(
-                "Sunrise: could not rename {} to {}: {e}",
-                earlier.display(),
-                shared.display()
-            )),
+            Err(error) => {
+                notes.push(format!(
+                    "Starling: folder migration failed: {error}; keeping {}",
+                    legacy.display()
+                ));
+                return legacy;
+            }
         }
     }
     let probe = shared.join(".sunrise-probe");
@@ -798,6 +804,46 @@ fn game_folder(private: &Path, notes: &mut Vec<String>) -> PathBuf {
     }
     hide_from_gallery(shared);
     shared.clone()
+}
+
+/// The former shared root corresponding to an Android/data/<package>/files directory.
+fn legacy_shared_folder(folder: &Path) -> Option<PathBuf> {
+    let package = folder.parent()?.file_name()?.to_str()?;
+    if !package.starts_with("io.github.juanluci.starling") {
+        return None;
+    }
+    let name = if package.ends_with(".preview") {
+        "StarlingPreview"
+    } else if package.ends_with(".dev") {
+        "StarlingDev"
+    } else {
+        "Starling"
+    };
+    Some(folder.ancestors().nth(4)?.join(name))
+}
+
+/// Copy to temporary siblings before publishing; never overwrite existing app-owned data or
+/// remove the source. A completion marker keeps the retained source from being imported again.
+fn migrate_legacy_folder(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let destination = to.join(entry.file_name());
+        if destination.exists() {
+            continue;
+        }
+        let staging = to.join(".starling-storage-copy");
+        if staging.is_dir() {
+            std::fs::remove_dir_all(&staging)?;
+        } else if staging.exists() {
+            std::fs::remove_file(&staging)?;
+        }
+        copy_tree(&entry.path(), &staging)?;
+        if staging.exists() {
+            std::fs::rename(staging, destination)?;
+        }
+    }
+    std::fs::write(to.join(".starling-storage-migrated"), b"1")
 }
 
 /// Copy the player's files to shared storage, then set the private copies aside.
