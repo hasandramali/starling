@@ -1,4 +1,4 @@
-//! Optional client view utilities. All start disabled and leave the player's video options intact.
+//! Optional client utilities. All start disabled and leave the player's video options intact.
 use serde::{Deserialize, Serialize};
 
 /// Discriminants are persisted in the settings array: append variants without reordering them.
@@ -20,10 +20,11 @@ pub enum Utility {
     Hitboxes,
     NoVignette,
     PlayerEsp,
+    AirBlock,
 }
 
 impl Utility {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
         Self::Fullbright,
         Self::Zoom,
         Self::NoBob,
@@ -39,6 +40,7 @@ impl Utility {
         Self::Hitboxes,
         Self::NoVignette,
         Self::PlayerEsp,
+        Self::AirBlock,
     ];
 
     /// Stable touch action token and translation keys for the utility and its description.
@@ -118,6 +120,11 @@ impl Utility {
                 "utility:player_esp",
                 "starling.utility.player_esp",
                 "starling.utility.player_esp_hint",
+            ),
+            (
+                "utility:airblock",
+                "starling.utility.airblock",
+                "starling.utility.airblock_hint",
             ),
         ][self as usize]
     }
@@ -425,6 +432,26 @@ impl Utilities {
     }
 }
 
+/// Cells beneath the feet now and one movement tick ahead. Jumping only raises the
+/// placement layer once the feet clear the next block's top, avoiding self-intersection.
+/// Axis neighbours precede the diagonal to keep diagonal bridges connected.
+/// Prediction is capped below one block and never changes vertical movement.
+pub fn airblock_targets(position: [f64; 3], velocity: [f64; 3]) -> Option<[[i32; 3]; 4]> {
+    if !position.into_iter().chain(velocity).all(f64::is_finite) {
+        return None;
+    }
+    let y = sunrise_core::mth::floor(position[1]).checked_sub(1)?;
+    let cell = |x, z| [sunrise_core::mth::floor(x), y, sunrise_core::mth::floor(z)];
+    let next_x = position[0] + velocity[0].clamp(-0.45, 0.45);
+    let next_z = position[2] + velocity[2].clamp(-0.45, 0.45);
+    Some([
+        cell(position[0], position[2]),
+        cell(next_x, position[2]),
+        cell(position[0], next_z),
+        cell(next_x, next_z),
+    ])
+}
+
 /// Fast camera magnification easing; releasing the hold returns to the exact unzoomed FOV.
 /// The interpolation weight is bounded so a frame hitch never overshoots either endpoint.
 pub fn smooth_zoom(progress: f32, held: bool, dt: f32) -> f32 {
@@ -442,6 +469,39 @@ pub fn smooth_zoom(progress: f32, held: bool, dt: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bridge_targets_follow_edges_and_only_climb_after_feet_clear_the_block() {
+        assert_eq!(
+            airblock_targets([0.85, 64.0, 0.5], [0.2, 0.0, 0.0]),
+            Some([[0, 63, 0], [1, 63, 0], [0, 63, 0], [1, 63, 0]])
+        );
+        assert_eq!(
+            airblock_targets([-0.85, 64.0, -0.5], [-0.2, 0.0, 0.0]),
+            Some([[-1, 63, -1], [-2, 63, -1], [-1, 63, -1], [-2, 63, -1]])
+        );
+        assert_eq!(
+            airblock_targets([0.5, 64.99, 0.5], [0.0, 0.2, 0.0]),
+            Some([[0, 63, 0]; 4])
+        );
+        assert_eq!(
+            airblock_targets([0.5, 65.01, 0.5], [0.0, -0.1, 0.0]),
+            Some([[0, 64, 0]; 4])
+        );
+        assert_eq!(
+            airblock_targets([0.5, -63.01, 0.5], [0.0; 3]),
+            Some([[0, -65, 0]; 4])
+        );
+        assert_eq!(
+            airblock_targets([0.5, 64.0, 0.5], [100.0, 0.0, 100.0]),
+            Some([[0, 63, 0]; 4])
+        );
+        assert_eq!(
+            airblock_targets([0.85, 64.0, 0.85], [0.2, 0.0, 0.2]),
+            Some([[0, 63, 0], [1, 63, 0], [0, 63, 1], [1, 63, 1]])
+        );
+        assert!(airblock_targets([f64::NAN, 64.0, 0.5], [0.0; 3]).is_none());
+    }
 
     #[test]
     fn held_zoom_eases_in_and_returns_fully_on_release() {

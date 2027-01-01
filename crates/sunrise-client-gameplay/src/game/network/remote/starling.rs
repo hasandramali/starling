@@ -346,7 +346,7 @@ impl crate::game::ClientGame<'_> {
         let Some(remote) = &self.client.remote else {
             return;
         };
-        let Some(p) = &lp.common.pl.player else {
+        let Some(p) = lp.common.pl.player.as_ref() else {
             return;
         };
         let _ = sunrise_client::logging::movement_trace(format_args!(
@@ -379,8 +379,10 @@ impl crate::game::ClientGame<'_> {
             return;
         }
         let _ = sunrise_client::logging::movement_trace(format_args!(
-            "tick={} controls touch_left={:?} hardware_left={:?}",
-            self.ticks, self.client.pad.touch.left, self.client.pad.state.left
+            "tick={} controls touch/merged_left={:?} movement_stick={:?}",
+            self.ticks,
+            self.client.pad.movement_sticks(),
+            self.touch_move_stick()
         ));
         let half = f64::from(p.dimensions.width) * 0.5;
         let registry = self.common.pack.assets.registry;
@@ -445,7 +447,7 @@ impl crate::game::ClientGame<'_> {
             remote.position_sender.last_sent(),
             remote.decode_errors
         );
-        if let Some(player) = &lp.common.pl.player {
+        if let Some(player) = lp.common.pl.player.as_ref() {
             log::info!(
                 "Starling: disconnect body: position {:.6} {:.6} {:.6}, velocity {:.6} {:.6} {:.6}, ground {}, horizontal collision {}, minor collision {}, sprint {}, sprint modifier {}, flying {}, swimming {}, auto jump {}",
                 player.position.x,

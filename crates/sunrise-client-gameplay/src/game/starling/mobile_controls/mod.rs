@@ -14,6 +14,7 @@ use sunrise_client::{
 use sunrise_gameplay_common::game::held_items::HeldItemsGameExt1 as _;
 use sunrise_gameplay_common::game::pick_ray::PickRayGameExt1 as _;
 use winit::event::{Touch, TouchPhase};
+mod airblock;
 mod mobile_platform;
 mod utilities;
 

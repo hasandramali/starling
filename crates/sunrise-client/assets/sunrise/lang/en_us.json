@@ -651,5 +651,7 @@
   "starling.diagnostics.logging_off": "Log output: OFF",
   "starling.diagnostics.trace_on": "Detailed movement / packets: ON",
   "starling.diagnostics.trace_off": "Detailed movement / packets: OFF",
-  "starling.diagnostics.trace_hint": "Detailed mode records each movement tick, input flags, packet requests/results and server corrections. It can reduce performance. Logs rotate at 8 MiB using the existing archive limit. Turning log output off also pauses detailed recording."
+  "starling.diagnostics.trace_hint": "Detailed mode records each movement tick, input flags, packet requests/results and server corrections. It can reduce performance. Logs rotate at 8 MiB using the existing archive limit. Turning log output off also pauses detailed recording.",
+  "starling.utility.airblock": "AirBlock (auto bridge)",
+  "starling.utility.airblock_hint": "Automatically places the held block beneath your feet while walking or jumping. Needs an adjacent solid block; pauses in menus and Freecam. Keyboard and touch bindings are supported."
 }

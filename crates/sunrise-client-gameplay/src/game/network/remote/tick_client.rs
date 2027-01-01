@@ -905,6 +905,8 @@ impl crate::game::ClientGame<'_> {
         // particle: the level's packets and ambience, frozen ticks and the first tick included.
         self.sync_render_hooks();
         self.remote_trace_body(lp, "tick-begin");
+        #[cfg(target_os = "android")]
+        self.mobile_airblock_tick(lp);
         self.tick_remote_level(lp)?;
         // The rockets boosting this player tick after it, also while it waits
         // for chunks.

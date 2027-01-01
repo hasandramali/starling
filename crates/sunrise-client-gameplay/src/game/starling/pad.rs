@@ -63,6 +63,11 @@ struct Devices {
 }
 
 impl Pad {
+    /// Raw touch and merged left sticks for movement diagnostics, before deadzone handling.
+    pub(in crate::game) fn movement_sticks(&self) -> ([f32; 2], [f32; 2]) {
+        (self.touch.left, self.state.left)
+    }
+
     /// GoyControl's whole pad at once (game/starling/mobile_controls, Android only).
     #[cfg(target_os = "android")]
     pub(in crate::game) fn set_touch_state(&mut self, state: PadState) {

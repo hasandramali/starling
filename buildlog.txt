@@ -1,0 +1,646 @@
+﻿2027-01-01T21:15:10.0553419Z ##[group]Run python3 packaging/android/build_apk.py --preview --abi arm64-v8a --profile quick
+2027-01-01T21:15:10.0554238Z [36;1mpython3 packaging/android/build_apk.py --preview --abi arm64-v8a --profile quick[0m
+2027-01-01T21:15:10.0555128Z [36;1mpython3 - <<'PYTHON'[0m
+2027-01-01T21:15:10.0555488Z [36;1mimport os[0m
+2027-01-01T21:15:10.0555838Z [36;1mfrom pathlib import Path[0m
+2027-01-01T21:15:10.0556218Z [36;1mimport runpy[0m
+2027-01-01T21:15:10.0556541Z [36;1m[0m
+2027-01-01T21:15:10.0556953Z [36;1mbuild = runpy.run_path("packaging/android/build_apk.py")[0m
+2027-01-01T21:15:10.0557617Z [36;1msource = Path("target/android") / f"starling-preview-{build['VERSION_NAME']}-arm64-v8a.apk"[0m
+2027-01-01T21:15:10.0558317Z [36;1mdestination = Path(os.environ["RUNNER_TEMP"]) / "starling-apk"[0m
+2027-01-01T21:15:10.0559045Z [36;1mdestination.mkdir(parents=True, exist_ok=True)[0m
+2027-01-01T21:15:10.0559688Z [36;1mname = f"starling-preview-build-{os.environ['GITHUB_RUN_NUMBER']}-{os.environ['GITHUB_SHA'][:8]}-arm64-v8a.apk"[0m
+2027-01-01T21:15:10.0560438Z [36;1msource.replace(destination / name)[0m
+2027-01-01T21:15:10.0560831Z [36;1mPYTHON[0m
+2027-01-01T21:15:10.0587995Z shell: /usr/bin/bash -e {0}
+2027-01-01T21:15:10.0588452Z env:
+2027-01-01T21:15:10.0588769Z   CARGO_BUILD_JOBS: 2
+2027-01-01T21:15:10.0589244Z   SUNRISE_ANDROID_KEYSTORE: /home/runner/work/_temp/starling-debug.keystore
+2027-01-01T21:15:10.0589761Z   SUNRISE_ANDROID_KEY_ALIAS: horizon-debug
+2027-01-01T21:15:10.0591021Z   SUNRISE_ANDROID_STORE_PASSWORD: android
+2027-01-01T21:15:10.0591450Z   SUNRISE_ANDROID_KEY_PASSWORD: android
+2027-01-01T21:15:10.0591822Z   SUNRISE_ANDROID_VERSION_CODE: 1000009
+2027-01-01T21:15:10.0592266Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2027-01-01T21:15:10.0592823Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2027-01-01T21:15:10.0593338Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2027-01-01T21:15:10.0593787Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2027-01-01T21:15:10.0594306Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2027-01-01T21:15:10.0595364Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2027-01-01T21:15:10.0595901Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2027-01-01T21:15:10.0596564Z   JAVA_HOME_25_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/25.0.5-2/x64
+2027-01-01T21:15:10.0597034Z   RUSTUP_TOOLCHAIN: 1.99.1
+2027-01-01T21:15:10.0597379Z   CACHE_ON_FAILURE: false
+2027-01-01T21:15:10.0597782Z   CARGO_INCREMENTAL: 0
+2027-01-01T21:15:10.0598103Z   RUSTFLAGS: -C prefer-dynamic
+2027-01-01T21:15:10.0598477Z ##[endgroup]
+2027-01-01T21:15:10.9069750Z + /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar x /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/lib/clang/18/lib/linux/libclang_rt.builtins-aarch64-android.a emutls.c.o
+2027-01-01T21:15:10.9094844Z + /usr/local/lib/android/sdk/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang -shared -o /home/runner/work/starling/starling/target/aarch64-linux-android/emutls/libemutls.so /home/runner/work/starling/starling/target/aarch64-linux-android/emutls/emutls.c.o -Wl,-soname,libemutls.so -Wl,-z,max-page-size=16384 -Wl,--build-id=sha1
+2027-01-01T21:15:13.4201684Z + cargo ndk -t arm64-v8a --platform 26 build -Zbuild-std=std,panic_unwind --profile quick -p sunrise-android
+2027-01-01T21:15:13.4815944Z     Building arm64-v8a (aarch64-linux-android)
+2027-01-01T21:15:13.7037352Z     Updating crates.io index
+2027-01-01T21:15:13.7382546Z  Downloading crates ...
+2027-01-01T21:15:13.8167743Z   Downloaded getopts v0.2.24
+2027-01-01T21:15:13.8178863Z   Downloaded cfg-if v1.0.4
+2027-01-01T21:15:13.8195900Z   Downloaded rustc-literal-escaper v0.0.8
+2027-01-01T21:15:13.8204873Z   Downloaded addr2line v0.27.1
+2027-01-01T21:15:13.8223040Z   Downloaded gimli v0.34.0
+2027-01-01T21:15:13.8287165Z   Downloaded libc v0.2.189
+2027-01-01T21:15:14.1864256Z    Compiling compiler_builtins v0.1.160 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+2027-01-01T21:15:14.1866307Z    Compiling core v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
+2027-01-01T21:15:14.3181940Z    Compiling std v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
+2027-01-01T21:15:14.3892364Z    Compiling libc v0.2.190
+2027-01-01T21:15:14.4017188Z    Compiling generic-array v0.14.7
+2027-01-01T21:15:14.4131254Z    Compiling libm v0.2.16
+2027-01-01T21:15:14.4178351Z    Compiling serde_core v1.0.229
+2027-01-01T21:15:14.4281856Z    Compiling zmij v1.0.23
+2027-01-01T21:15:14.4379670Z    Compiling serde_json v1.0.151
+2027-01-01T21:15:14.4421336Z    Compiling serde v1.0.229
+2027-01-01T21:15:14.4588777Z    Compiling crc32fast v1.5.2
+2027-01-01T21:15:14.4702202Z    Compiling sunrise-mod-surface v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-surface)
+2027-01-01T21:15:18.6866760Z    Compiling sunrise-mod-source v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-source)
+2027-01-01T21:15:19.6157518Z    Compiling sunrise-game-discovery v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-game-discovery)
+2027-01-01T21:15:20.2546966Z    Compiling psm v0.1.32
+2027-01-01T21:15:20.8467475Z    Compiling stacker v0.1.25
+2027-01-01T21:15:20.8525252Z    Compiling unicode_names2 v2.0.0
+2027-01-01T21:15:21.8507709Z    Compiling sunrise-mod-api-gen v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-api-gen)
+2027-01-01T21:15:29.1902507Z    Compiling rustc-std-workspace-core v1.99.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-core)
+2027-01-01T21:15:29.2098726Z    Compiling alloc v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc)
+2027-01-01T21:15:31.9456311Z    Compiling rustc-std-workspace-alloc v1.99.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-alloc)
+2027-01-01T21:15:31.9646053Z    Compiling libc v0.2.189
+2027-01-01T21:15:32.2911126Z    Compiling unwind v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/unwind)
+2027-01-01T21:15:32.3185916Z    Compiling gimli v0.34.0
+2027-01-01T21:15:34.6215574Z    Compiling memchr v2.8.3
+2027-01-01T21:15:35.1318901Z    Compiling adler2 v2.0.1
+2027-01-01T21:15:35.3321163Z    Compiling miniz_oxide v0.9.1
+2027-01-01T21:15:35.7823330Z    Compiling object v0.39.1
+2027-01-01T21:15:39.0506933Z    Compiling addr2line v0.27.1
+2027-01-01T21:15:39.4412972Z    Compiling panic_unwind v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_unwind)
+2027-01-01T21:15:39.4846186Z    Compiling std_detect v0.1.5 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std_detect)
+2027-01-01T21:15:39.6932494Z    Compiling panic_abort v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_abort)
+2027-01-01T21:15:39.7317737Z    Compiling hashbrown v0.17.1
+2027-01-01T21:15:40.2300024Z    Compiling rustc-demangle v0.1.28
+2027-01-01T21:15:40.9496893Z    Compiling cfg-if v1.0.4
+2027-01-01T21:15:49.3360427Z    Compiling rustc-literal-escaper v0.0.8
+2027-01-01T21:15:49.4032800Z    Compiling proc_macro v0.0.0 (/home/runner/.rustup/toolchains/1.99.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/proc_macro)
+2027-01-01T21:15:52.8233177Z    Compiling cfg-if v1.0.5
+2027-01-01T21:15:53.2154734Z    Compiling log v0.4.34
+2027-01-01T21:15:53.3227628Z    Compiling getrandom v0.2.17
+2027-01-01T21:15:53.9198988Z    Compiling typenum v1.20.1
+2027-01-01T21:15:54.6939708Z    Compiling rand_core v0.6.4
+2027-01-01T21:15:54.7845224Z    Compiling crypto-common v0.1.7
+2027-01-01T21:15:54.8293335Z    Compiling subtle v2.6.1
+2027-01-01T21:15:57.7908135Z    Compiling block-buffer v0.10.4
+2027-01-01T21:15:57.8482774Z    Compiling digest v0.10.7
+2027-01-01T21:15:57.9680970Z    Compiling itoa v1.0.18
+2027-01-01T21:16:01.1683334Z    Compiling bitflags v2.13.2
+2027-01-01T21:16:01.3756537Z    Compiling bytemuck v1.25.2
+2027-01-01T21:16:01.5331905Z    Compiling siphasher v1.0.4
+2027-01-01T21:16:01.6428269Z    Compiling phf_shared v0.11.3
+2027-01-01T21:16:01.7389241Z    Compiling phf v0.11.3
+2027-01-01T21:16:01.8116387Z    Compiling simd-adler32 v0.3.10
+2027-01-01T21:16:01.9556253Z    Compiling spin v0.10.1
+2027-01-01T21:16:02.0411248Z    Compiling foldhash v0.2.0
+2027-01-01T21:16:02.1367464Z    Compiling crc-fast v1.10.0
+2027-01-01T21:16:04.8003285Z    Compiling md-5 v0.10.6
+2027-01-01T21:16:04.8572925Z    Compiling equivalent v1.0.2
+2027-01-01T21:16:04.8794258Z    Compiling rustc-hash v2.1.3
+2027-01-01T21:16:04.9202676Z    Compiling thiserror v2.0.21
+2027-01-01T21:16:04.9789319Z    Compiling sunrise-core v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-core)
+2027-01-01T21:16:22.8400964Z    Compiling indexmap v2.14.2
+2027-01-01T21:16:24.4508696Z    Compiling zlib-rs v0.6.8
+2027-01-01T21:16:27.2595525Z    Compiling flate2 v1.1.10
+2027-01-01T21:16:27.6308796Z    Compiling once_cell v1.21.4
+2027-01-01T21:16:27.7560286Z    Compiling num-traits v0.2.19
+2027-01-01T21:16:28.2944404Z    Compiling arrayvec v0.7.8
+2027-01-01T21:16:28.4213208Z    Compiling zerofrom v0.1.8
+2027-01-01T21:16:28.4708953Z    Compiling stable_deref_trait v1.2.1
+2027-01-01T21:16:28.4956791Z    Compiling yoke v0.8.3
+2027-01-01T21:16:28.5873664Z    Compiling smallvec v1.16.2
+2027-01-01T21:16:28.7242649Z    Compiling cpufeatures v0.2.17
+2027-01-01T21:16:28.7516401Z    Compiling glam v0.30.10
+2027-01-01T21:16:33.2336390Z    Compiling zerocopy v0.8.60
+2027-01-01T21:16:33.2475807Z    Compiling rustix v1.1.5
+2027-01-01T21:16:33.2776974Z    Compiling getrandom v0.4.3
+2027-01-01T21:16:33.2832775Z    Compiling zerovec v0.11.8
+2027-01-01T21:16:33.7168053Z    Compiling sunrise-mod-runtime v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-runtime)
+2027-01-01T21:16:36.8355371Z    Compiling errno v0.3.14
+2027-01-01T21:16:36.9170585Z    Compiling zeroize v1.9.1
+2027-01-01T21:16:37.0140624Z    Compiling rustc-hash v1.1.0
+2027-01-01T21:16:37.0479943Z    Compiling linux-raw-sys v0.12.1
+2027-01-01T21:16:37.9233711Z    Compiling bumpalo v3.20.3
+2027-01-01T21:16:38.0979775Z    Compiling sunrise-mod-api-macros v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-api-macros)
+2027-01-01T21:16:41.2670840Z    Compiling zopfli v0.8.4
+2027-01-01T21:16:46.1570113Z    Compiling naga-types v30.0.1
+2027-01-01T21:16:46.3434264Z    Compiling naga v30.0.1 (/home/runner/work/starling/starling/third_party/naga)
+2027-01-01T21:16:46.4323092Z    Compiling typed-path v0.13.0
+2027-01-01T21:16:48.0105189Z    Compiling bit-vec v0.9.1
+2027-01-01T21:16:48.1830266Z    Compiling termcolor v1.4.1
+2027-01-01T21:16:48.4834678Z    Compiling unicode-xid v0.2.6
+2027-01-01T21:16:48.5543528Z    Compiling unicode-width v0.2.2
+2027-01-01T21:16:48.7039149Z    Compiling codespan-reporting v0.13.1
+2027-01-01T21:16:49.3902328Z    Compiling pp-rs v0.2.1
+2027-01-01T21:16:50.5532742Z    Compiling bit-set v0.10.0
+2027-01-01T21:16:50.6311698Z    Compiling zip v9.1.3
+2027-01-01T21:16:53.9122687Z    Compiling half v2.7.1
+2027-01-01T21:16:54.3091186Z    Compiling sha2 v0.10.9
+2027-01-01T21:16:54.9921700Z    Compiling spirv v0.4.0+sdk-1.4.341.0
+2027-01-01T21:16:56.6051353Z    Compiling unicode-ident v1.0.26
+2027-01-01T21:17:30.5049701Z    Compiling tinystr v0.8.4
+2027-01-01T21:17:30.6028454Z    Compiling bytes v1.12.1
+2027-01-01T21:17:31.1647608Z    Compiling writeable v0.6.4
+2027-01-01T21:17:31.3270934Z    Compiling litemap v0.8.3
+2027-01-01T21:17:31.4345000Z    Compiling icu_locale_core v2.3.0
+2027-01-01T21:17:33.1833475Z    Compiling zerotrie v0.2.5
+2027-01-01T21:17:33.4408683Z    Compiling potential_utf v0.1.6
+2027-01-01T21:17:33.5181284Z    Compiling utf8_iter v1.0.4
+2027-01-01T21:17:33.5843849Z    Compiling icu_properties_data v2.3.0
+2027-01-01T21:17:33.5904324Z    Compiling icu_normalizer_data v2.3.0
+2027-01-01T21:17:33.5968726Z    Compiling icu_collections v2.3.0
+2027-01-01T21:17:34.0681245Z    Compiling icu_provider v2.3.1
+2027-01-01T21:17:34.5680401Z    Compiling aho-corasick v1.1.5
+2027-01-01T21:17:37.3464706Z    Compiling regex-syntax v0.8.11
+2027-01-01T21:17:41.6496930Z    Compiling sunrise-mod-vocab v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-vocab)
+2027-01-01T21:17:41.6728223Z    Compiling crossbeam-utils v0.8.23
+2027-01-01T21:17:41.6788035Z    Compiling regex-automata v0.4.18
+2027-01-01T21:17:49.0922157Z    Compiling icu_properties v2.3.0
+2027-01-01T21:17:50.1927805Z    Compiling icu_normalizer v2.3.0
+2027-01-01T21:17:50.9755569Z    Compiling sunrise-assets v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-assets)
+2027-01-01T21:18:03.5228037Z    Compiling libmimalloc-sys v0.1.49 (/home/runner/work/starling/starling/third_party/libmimalloc-sys)
+2027-01-01T21:18:03.6111285Z    Compiling io-lifetimes v2.0.4
+2027-01-01T21:18:06.7583672Z    Compiling idna_adapter v1.2.2
+2027-01-01T21:18:07.2734184Z    Compiling miniz_oxide v0.8.9
+2027-01-01T21:18:08.3165428Z    Compiling fdeflate v0.3.7
+2027-01-01T21:18:08.9058653Z    Compiling cty v0.2.2
+2027-01-01T21:18:08.9286045Z    Compiling raw-window-handle v0.6.2
+2027-01-01T21:18:09.1071727Z    Compiling percent-encoding v2.3.2
+2027-01-01T21:18:09.2281250Z    Compiling crossbeam-epoch v0.9.21
+2027-01-01T21:18:09.2363719Z    Compiling jni-sys v0.4.1
+2027-01-01T21:18:09.6497610Z    Compiling form_urlencoded v1.2.2
+2027-01-01T21:18:09.8125279Z    Compiling png v0.18.1
+2027-01-01T21:18:11.6124977Z    Compiling idna v1.1.0
+2027-01-01T21:18:12.9834185Z    Compiling base64 v0.22.1
+2027-01-01T21:18:13.3156558Z    Compiling crossbeam-deque v0.8.8
+2027-01-01T21:18:13.3234215Z    Compiling io-extras v0.18.4
+2027-01-01T21:18:13.3523957Z    Compiling jni-sys v0.3.1
+2027-01-01T21:18:13.4696209Z    Compiling url v2.5.8
+2027-01-01T21:18:14.9822933Z    Compiling sunrise-perf-format v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-perf-format)
+2027-01-01T21:18:15.1311050Z    Compiling mimalloc v0.1.52
+2027-01-01T21:18:15.1568328Z    Compiling cobs v0.3.0
+2027-01-01T21:18:15.2966171Z    Compiling scopeguard v1.2.0
+2027-01-01T21:18:15.3266862Z    Compiling winnow v1.0.4
+2027-01-01T21:18:15.6021806Z    Compiling cap-primitives v3.4.6
+2027-01-01T21:18:15.6658108Z    Compiling toml_parser v1.1.3+spec-1.1.0
+2027-01-01T21:18:16.6222176Z    Compiling postcard v1.1.3
+2027-01-01T21:18:16.8326341Z    Compiling sunrise-threads v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-threads)
+2027-01-01T21:18:18.2912307Z    Compiling fs-set-times v0.20.3
+2027-01-01T21:18:18.3853142Z    Compiling prost v0.14.4
+2027-01-01T21:18:18.7589757Z    Compiling rustix-linux-procfs v0.1.1
+2027-01-01T21:18:18.9653910Z    Compiling sunrise-deflate v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-deflate)
+2027-01-01T21:18:19.3106773Z    Compiling serde_spanned v1.1.2
+2027-01-01T21:18:19.3606671Z    Compiling toml_datetime v1.1.1+spec-1.1.0
+2027-01-01T21:18:19.6085321Z    Compiling inout v0.1.4
+2027-01-01T21:18:19.6615513Z    Compiling bstr v1.14.0
+2027-01-01T21:18:20.1267552Z    Compiling android_system_properties v0.1.6
+2027-01-01T21:18:20.1977568Z    Compiling socket2 v0.6.5
+2027-01-01T21:18:20.7299610Z    Compiling lz4_flex v0.14.0
+2027-01-01T21:18:21.0247929Z    Compiling maybe-owned v0.3.4
+2027-01-01T21:18:21.1060370Z    Compiling same-file v1.0.6
+2027-01-01T21:18:21.1683943Z    Compiling xxhash-rust v0.8.19
+2027-01-01T21:18:21.4727794Z    Compiling sunrise-system v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-system)
+2027-01-01T21:18:22.8941642Z    Compiling ipnet v2.12.2
+2027-01-01T21:18:23.8318754Z    Compiling toml_writer v1.1.3+spec-1.1.0
+2027-01-01T21:18:23.9514974Z    Compiling ambient-authority v0.0.2
+2027-01-01T21:18:23.9744734Z    Compiling cap-std v3.4.6
+2027-01-01T21:18:24.0150652Z    Compiling getrandom v0.3.4
+2027-01-01T21:18:25.1364136Z    Compiling toml v1.1.6+spec-1.1.0
+2027-01-01T21:18:27.6201542Z    Compiling walkdir v2.5.0
+2027-01-01T21:18:28.1240800Z    Compiling globset v0.4.22
+2027-01-01T21:18:30.1457297Z    Compiling cipher v0.4.4
+2027-01-01T21:18:35.4036169Z    Compiling sha1 v0.10.7
+2027-01-01T21:18:35.6037470Z    Compiling filetime v0.2.29
+2027-01-01T21:18:35.7062988Z    Compiling cap-fs-ext v3.4.6
+2027-01-01T21:18:35.7257554Z    Compiling ring v0.17.14
+2027-01-01T21:18:40.1565752Z    Compiling tar v0.4.46
+2027-01-01T21:18:41.8985514Z    Compiling ignore v0.4.35
+2027-01-01T21:18:46.1230762Z    Compiling ndk-sys v0.6.0+11769913
+2027-01-01T21:18:46.5876228Z    Compiling rustls-pki-types v1.15.1
+2027-01-01T21:18:47.2660390Z    Compiling libloading v0.8.9
+2027-01-01T21:18:47.3863884Z    Compiling static_assertions v1.1.0
+2027-01-01T21:18:47.4113565Z    Compiling simdutf8 v0.1.5
+2027-01-01T21:18:47.5601360Z    Compiling zune-core v0.4.12
+2027-01-01T21:18:50.7835580Z    Compiling zune-jpeg v0.4.21
+2027-01-01T21:18:51.5485272Z    Compiling wgpu-types v30.0.1
+2027-01-01T21:18:55.1761713Z    Compiling sunrise-shader-api v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-shader-api)
+2027-01-01T21:19:01.3673097Z    Compiling sunrise-world v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-world)
+2027-01-01T21:19:08.3269449Z    Compiling sunrise-bench v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-bench)
+2027-01-01T21:19:11.9911493Z    Compiling semver v1.0.28
+2027-01-01T21:19:12.3742296Z    Compiling os_pipe v1.2.3
+2027-01-01T21:19:12.4473336Z    Compiling untrusted v0.9.0
+2027-01-01T21:19:12.5248212Z    Compiling minisign-verify v0.3.0
+2027-01-01T21:19:13.7247282Z    Compiling xz4rust v0.2.3
+2027-01-01T21:19:14.6826584Z    Compiling sunrise-mod-package v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-package)
+2027-01-01T21:20:05.2727376Z    Compiling sunrise-game-data v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-game-data)
+2027-01-01T21:20:21.1061842Z    Compiling byteorder v1.5.0
+2027-01-01T21:20:21.2416621Z    Compiling sunrise-hooks v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-hooks)
+2027-01-01T21:20:22.0449630Z    Compiling ash v0.38.0+1.3.281
+2027-01-01T21:20:22.0510373Z    Compiling parking_lot_core v0.9.12
+2027-01-01T21:20:22.0575086Z    Compiling rustls v0.23.46
+2027-01-01T21:20:22.0618669Z    Compiling rustls-webpki v0.103.16
+2027-01-01T21:20:23.6983679Z    Compiling webpki-roots v1.0.10
+2027-01-01T21:20:23.7408531Z    Compiling aes v0.8.4
+2027-01-01T21:20:24.2332637Z    Compiling allocator-api2 v0.2.21
+2027-01-01T21:20:24.4777130Z    Compiling thiserror v1.0.69
+2027-01-01T21:20:24.5064164Z    Compiling khronos-egl v6.0.0
+2027-01-01T21:20:24.5118364Z    Compiling hashbrown v0.16.1
+2027-01-01T21:20:25.0202172Z    Compiling sunrise-protocol v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-protocol)
+2027-01-01T21:20:44.6702064Z    Compiling webpki-roots v0.26.11
+2027-01-01T21:20:56.4931447Z    Compiling wayland-sys v0.31.11
+2027-01-01T21:21:06.2146145Z    Compiling socks v0.3.4
+2027-01-01T21:21:06.5048385Z    Compiling dlib v0.5.3
+2027-01-01T21:21:06.5463726Z    Compiling lock_api v0.4.14
+2027-01-01T21:21:06.6770447Z    Compiling wgpu-hal v30.0.1 (/home/runner/work/starling/starling/third_party/wgpu-hal)
+2027-01-01T21:21:06.8024089Z    Compiling presser v0.3.1
+2027-01-01T21:21:06.8916281Z    Compiling gpu-allocator v0.28.0
+2027-01-01T21:21:07.7606553Z    Compiling encoding_rs v0.8.42
+2027-01-01T21:21:07.7661221Z    Compiling parking_lot v0.12.5
+2027-01-01T21:21:08.6965761Z    Compiling ureq v2.12.1
+2027-01-01T21:21:11.5674220Z    Compiling sunrise-platform v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-platform)
+2027-01-01T21:21:11.5929058Z    Compiling sunrise-items v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-items)
+2027-01-01T21:21:13.2758798Z    Compiling wgpu-naga-bridge v30.0.1
+2027-01-01T21:21:13.3463787Z    Compiling iana-time-zone v0.1.65
+2027-01-01T21:21:13.3946866Z    Compiling combine v4.6.8
+2027-01-01T21:21:16.1641599Z    Compiling ordered-float v5.5.0
+2027-01-01T21:21:16.3106182Z    Compiling profiling v1.0.18
+2027-01-01T21:21:16.3318242Z    Compiling glow v0.17.0
+2027-01-01T21:21:17.9304253Z    Compiling bitflags v1.3.2
+2027-01-01T21:21:17.9552639Z    Compiling renderdoc-sys v1.1.0
+2027-01-01T21:21:18.0207432Z    Compiling lazy_static v1.5.1
+2027-01-01T21:21:21.2641412Z    Compiling symphonia-core v0.5.5
+2027-01-01T21:21:34.1388207Z    Compiling sunrise-command v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-command)
+2027-01-01T21:21:39.7985104Z    Compiling chrono v0.4.45
+2027-01-01T21:21:42.1806438Z    Compiling num_enum v0.7.6
+2027-01-01T21:21:42.2142902Z    Compiling sunrise-border v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-border)
+2027-01-01T21:21:42.2915615Z    Compiling sunrise-java-properties v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-java-properties)
+2027-01-01T21:21:42.6249442Z    Compiling unicode-bidi v0.3.18
+2027-01-01T21:21:43.1733560Z    Compiling jni v0.22.4
+2027-01-01T21:21:43.1800177Z    Compiling sunrise-level v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-level)
+2027-01-01T21:21:43.4119502Z    Compiling sunrise-server-files v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-server-files)
+2027-01-01T21:21:45.4848636Z    Compiling wgpu-core v30.0.1
+2027-01-01T21:21:45.4913183Z    Compiling ndk v0.9.0
+2027-01-01T21:21:46.4855881Z    Compiling wgpu-core-deps-windows-linux-android v30.0.1
+2027-01-01T21:21:46.5078102Z    Compiling symphonia-metadata v0.5.5
+2027-01-01T21:21:47.5349622Z    Compiling simd_cesu8 v1.2.0
+2027-01-01T21:21:47.6059699Z    Compiling ndk-context v0.1.1 (/home/runner/work/starling/starling/third_party/ndk-context)
+2027-01-01T21:21:47.6635028Z    Compiling android-activity v0.6.1 (/home/runner/work/starling/starling/third_party/android-activity)
+2027-01-01T21:21:47.7242415Z    Compiling rayon-core v1.13.0
+2027-01-01T21:21:47.7361605Z    Compiling wgpu v30.0.1
+2027-01-01T21:21:53.7086588Z    Compiling symphonia-utils-xiph v0.5.5
+2027-01-01T21:22:16.9250156Z    Compiling sunrise-glsl v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-glsl)
+2027-01-01T21:22:22.1921293Z    Compiling regex v1.13.1
+2027-01-01T21:22:23.0696857Z    Compiling winit v0.30.13 (/home/runner/work/starling/starling/third_party/winit)
+2027-01-01T21:22:23.1900431Z    Compiling pin-project-lite v0.2.17
+2027-01-01T21:22:23.2192485Z    Compiling byteorder-lite v0.1.0
+2027-01-01T21:22:23.3714410Z    Compiling tracing-core v0.1.36
+2027-01-01T21:22:23.8215425Z    Compiling quick-error v2.0.1
+2027-01-01T21:22:23.8541018Z    Compiling android-properties v0.2.2
+2027-01-01T21:22:23.8643413Z    Compiling image-webp v0.2.4
+2027-01-01T21:22:26.0340909Z    Compiling tracing v0.1.44
+2027-01-01T21:22:26.2016029Z    Compiling sunrise-mod-pipeline v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-pipeline)
+2027-01-01T21:22:31.8968095Z    Compiling sunrise-mod-api v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-api)
+2027-01-01T21:22:32.0579225Z    Compiling ttf-parser v0.25.1
+2027-01-01T21:22:33.5933586Z    Compiling cesu8 v1.1.0
+2027-01-01T21:22:33.7332440Z    Compiling either v1.19.0
+2027-01-01T21:22:33.8373878Z    Compiling cursor-icon v1.2.0
+2027-01-01T21:22:33.8868097Z    Compiling dpi v0.1.2
+2027-01-01T21:22:33.9739320Z    Compiling smol_str v0.2.2
+2027-01-01T21:22:34.1448662Z    Compiling cpal v0.16.0
+2027-01-01T21:22:35.6696234Z    Compiling rayon v1.12.0
+2027-01-01T21:22:35.9185515Z    Compiling jni v0.21.1
+2027-01-01T21:22:37.3343909Z    Compiling owned_ttf_parser v0.25.1
+2027-01-01T21:22:37.6282053Z    Compiling sunrise-shaders v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-shaders)
+2027-01-01T21:22:38.7096767Z    Compiling symphonia-codec-vorbis v0.5.5
+2027-01-01T21:22:40.5187043Z    Compiling symphonia-format-ogg v0.5.5
+2027-01-01T21:22:41.7973195Z    Compiling sunrise-proxy v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-proxy)
+2027-01-01T21:22:42.7345917Z    Compiling sunrise-entity-data v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-entity-data)
+2027-01-01T21:22:43.0095396Z    Compiling sunrise-port-pack v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-port-pack)
+2027-01-01T21:22:43.1465830Z    Compiling fs4 v1.1.0
+2027-01-01T21:22:43.2419081Z    Compiling sunrise-render-core v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-render-core)
+2027-01-01T21:22:43.8318168Z    Compiling mio v1.2.4
+2027-01-01T21:22:44.3034116Z    Compiling zune-core v0.5.3
+2027-01-01T21:22:44.4836573Z    Compiling weezl v0.1.12
+2027-01-01T21:22:45.1253360Z    Compiling ab_glyph_rasterizer v0.1.10
+2027-01-01T21:22:45.2386815Z    Compiling pxfm v0.1.30
+2027-01-01T21:22:53.0892189Z    Compiling crc-catalog v2.5.0
+2027-01-01T21:22:53.1313426Z    Compiling starling-pad-bridge v0.1.0 (/home/runner/work/starling/starling/crates/starling-pad-bridge)
+2027-01-01T21:22:53.1835418Z    Compiling sunrise-connected v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-connected)
+2027-01-01T21:22:53.7837616Z    Compiling pollster v0.4.0
+2027-01-01T21:22:53.8654935Z    Compiling color_quant v1.1.0
+2027-01-01T21:22:54.0429929Z    Compiling dasp_sample v0.11.0
+2027-01-01T21:22:56.1185618Z    Compiling gif v0.14.2
+2027-01-01T21:22:57.2719780Z    Compiling sunrise-render-shaderpack v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-render-shaderpack)
+2027-01-01T21:23:01.9148009Z    Compiling sunrise-optifine v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-optifine)
+2027-01-01T21:23:09.2071452Z    Compiling crc v3.4.0
+2027-01-01T21:23:09.3000773Z    Compiling moxcms v0.8.1
+2027-01-01T21:23:14.5010330Z    Compiling ab_glyph v0.2.32
+2027-01-01T21:23:15.2918928Z    Compiling zune-jpeg v0.5.15
+2027-01-01T21:23:16.3502068Z    Compiling sunrise-sim v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-sim)
+2027-01-01T21:23:20.5218391Z    Compiling curve25519-dalek v4.1.3
+2027-01-01T21:23:20.6235370Z    Compiling symphonia v0.5.5
+2027-01-01T21:23:32.0463999Z    Compiling sunrise-client-input v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-input)
+2027-01-01T21:23:36.6961447Z    Compiling sunrise-hdr v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-hdr)
+2027-01-01T21:23:38.3215970Z    Compiling sunrise-polytone v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-polytone)
+2027-01-01T21:23:43.9727986Z    Compiling sunrise-server-profiles-http v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-server-profiles-http)
+2027-01-01T21:23:46.2075794Z    Compiling sunrise-perf-overlay v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-perf-overlay)
+2027-01-01T21:23:46.4403958Z    Compiling sunrise-gameplay-common v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-gameplay-common)
+2027-01-01T21:23:46.6045108Z    Compiling sunrise-jar-fetch v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-jar-fetch)
+2027-01-01T21:23:48.4856194Z    Compiling hmac v0.12.1
+2027-01-01T21:23:48.5423095Z    Compiling universal-hash v0.5.1
+2027-01-01T21:23:48.5870047Z    Compiling sunrise-narrator v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-narrator)
+2027-01-01T21:23:49.6936091Z    Compiling sunrise-addresses v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-addresses)
+2027-01-01T21:23:49.7146413Z    Compiling twox-hash v2.1.5
+2027-01-01T21:23:49.7810671Z    Compiling opaque-debug v0.3.1
+2027-01-01T21:23:49.8035495Z    Compiling poly1305 v0.8.0
+2027-01-01T21:23:49.9037332Z    Compiling ruzstd v0.9.1
+2027-01-01T21:23:52.0692569Z    Compiling sunrise-client-render v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-render)
+2027-01-01T21:23:53.4004893Z warning: ambiguous glob re-exports
+2027-01-01T21:23:53.4005925Z    --> crates/sunrise-client-render/src/hud.rs:137:9
+2027-01-01T21:23:53.4006639Z     |
+2027-01-01T21:23:53.4007666Z 137 | pub use atlas::*;
+2027-01-01T21:23:53.4008429Z     |         ^^^^^^^^ the name `starling` in the type namespace is first re-exported here
+2027-01-01T21:23:53.4009073Z ...
+2027-01-01T21:23:53.4009420Z 153 | pub use batch::*;
+2027-01-01T21:23:53.4012789Z     |         -------- but the name `starling` in the type namespace is also re-exported here
+2027-01-01T21:23:53.4013460Z     |
+2027-01-01T21:23:53.4013909Z     = note: `#[warn(ambiguous_glob_reexports)]` on by default
+2027-01-01T21:23:53.4014275Z 
+2027-01-01T21:23:53.4108197Z warning: private item shadows public glob re-export
+2027-01-01T21:23:53.4109151Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:12
+2027-01-01T21:23:53.4109808Z     |
+2027-01-01T21:23:53.4110394Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2027-01-01T21:23:53.4111052Z     |            ^^^^^^^^^^^^
+2027-01-01T21:23:53.4111572Z     |
+2027-01-01T21:23:53.4112288Z note: the name `load_texture` in the value namespace is supposed to be publicly re-exported here
+2027-01-01T21:23:53.4113544Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:805:9
+2027-01-01T21:23:53.4114205Z     |
+2027-01-01T21:23:53.4114745Z 805 | pub use pack::*;
+2027-01-01T21:23:53.4115152Z     |         ^^^^^^^
+2027-01-01T21:23:53.4115608Z note: but the private item here shadows it
+2027-01-01T21:23:53.4116198Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:12
+2027-01-01T21:23:53.4116795Z     |
+2027-01-01T21:23:53.4117248Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2027-01-01T21:23:53.4117783Z     |            ^^^^^^^^^^^^
+2027-01-01T21:23:53.4118316Z     = note: `#[warn(hidden_glob_reexports)]` on by default
+2027-01-01T21:23:53.4118697Z 
+2027-01-01T21:23:53.4119112Z warning: private item shadows public glob re-export
+2027-01-01T21:23:53.4119666Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:26
+2027-01-01T21:23:53.4120220Z     |
+2027-01-01T21:23:53.4120683Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2027-01-01T21:23:53.4121239Z     |                          ^^^^^^^^^^
+2027-01-01T21:23:53.4121704Z     |
+2027-01-01T21:23:53.4122332Z note: the name `shader_dir` in the value namespace is supposed to be publicly re-exported here
+2027-01-01T21:23:53.4123175Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:805:9
+2027-01-01T21:23:53.4123763Z     |
+2027-01-01T21:23:53.4124146Z 805 | pub use pack::*;
+2027-01-01T21:23:53.4124663Z     |         ^^^^^^^
+2027-01-01T21:23:53.4125115Z note: but the private item here shadows it
+2027-01-01T21:23:53.4125739Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:26
+2027-01-01T21:23:53.4126311Z     |
+2027-01-01T21:23:53.4126781Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2027-01-01T21:23:53.4129877Z     |                          ^^^^^^^^^^
+2027-01-01T21:23:53.4130448Z 
+2027-01-01T21:23:53.4131039Z warning: private item shadows public glob re-export
+2027-01-01T21:23:53.4131924Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:38
+2027-01-01T21:23:53.4132544Z     |
+2027-01-01T21:23:53.4133187Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2027-01-01T21:23:53.4133828Z     |                                      ^^^^^^^^^^^
+2027-01-01T21:23:53.4134398Z     |
+2027-01-01T21:23:53.4135466Z note: the name `shader_file` in the value namespace is supposed to be publicly re-exported here
+2027-01-01T21:23:53.4136287Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:805:9
+2027-01-01T21:23:53.4136773Z     |
+2027-01-01T21:23:53.4137085Z 805 | pub use pack::*;
+2027-01-01T21:23:53.4137412Z     |         ^^^^^^^
+2027-01-01T21:23:53.4137760Z note: but the private item here shadows it
+2027-01-01T21:23:53.4138294Z    --> crates/sunrise-client-render/src/mod_pipelines.rs:806:38
+2027-01-01T21:23:53.4138769Z     |
+2027-01-01T21:23:53.4139111Z 806 | use pack::{load_texture, shader_dir, shader_file};
+2027-01-01T21:23:53.4139586Z     |                                      ^^^^^^^^^^^
+2027-01-01T21:23:53.4139867Z 
+2027-01-01T21:24:10.5144621Z warning: type `Mixer` is more private than the item `StreamPool::open`
+2027-01-01T21:24:10.5146019Z    --> crates/sunrise-client-render/src/audio/streams.rs:380:5
+2027-01-01T21:24:10.5146838Z     |
+2027-01-01T21:24:10.5147707Z 380 | /     pub fn open(
+2027-01-01T21:24:10.5148498Z 381 | |         &self,
+2027-01-01T21:24:10.5148934Z 382 | |         mixer: &Mutex<Mixer>,
+2027-01-01T21:24:10.5149387Z 383 | |         owner: &'static str,
+2027-01-01T21:24:10.5149832Z ...   |
+2027-01-01T21:24:10.5150198Z 386 | |         source: Box<dyn AudioStream>,
+2027-01-01T21:24:10.5150850Z 387 | |     ) -> Result<Arc<dyn AudioStreamSource>, AudioRefusal> {
+2027-01-01T21:24:10.5151715Z     | |_________________________________________________________^ method `StreamPool::open` is reachable at visibility `pub`
+2027-01-01T21:24:10.5152410Z     |
+2027-01-01T21:24:10.5152856Z note: but type `Mixer` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5153464Z    --> crates/sunrise-client-render/src/audio.rs:191:1
+2027-01-01T21:24:10.5153889Z     |
+2027-01-01T21:24:10.5154294Z 191 | struct Mixer {
+2027-01-01T21:24:10.5154720Z     | ^^^^^^^^^^^^
+2027-01-01T21:24:10.5155106Z     = note: `#[warn(private_interfaces)]` on by default
+2027-01-01T21:24:10.5155401Z 
+2027-01-01T21:24:10.5155684Z warning: type `Mixer` is more private than the item `StreamPool::reap`
+2027-01-01T21:24:10.5156307Z    --> crates/sunrise-client-render/src/audio/streams.rs:515:5
+2027-01-01T21:24:10.5156767Z     |
+2027-01-01T21:24:10.5157077Z 515 |     pub fn reap(&self, mixer: &Mutex<Mixer>) {
+2027-01-01T21:24:10.5157681Z     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `StreamPool::reap` is reachable at visibility `pub`
+2027-01-01T21:24:10.5158199Z     |
+2027-01-01T21:24:10.5158558Z note: but type `Mixer` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5159092Z    --> crates/sunrise-client-render/src/audio.rs:191:1
+2027-01-01T21:24:10.5159500Z     |
+2027-01-01T21:24:10.5159751Z 191 | struct Mixer {
+2027-01-01T21:24:10.5160041Z     | ^^^^^^^^^^^^
+2027-01-01T21:24:10.5160230Z 
+2027-01-01T21:24:10.5171578Z warning: type `gfx::arena::Page` is more private than the item `gfx::arena::starling::<impl gfx::arena::Arena>::keep_spare`
+2027-01-01T21:24:10.5172756Z    --> crates/sunrise-client-render/src/gfx/arena/starling.rs:73:5
+2027-01-01T21:24:10.5173457Z     |
+2027-01-01T21:24:10.5174352Z  73 |     pub fn keep_spare(&mut self, page: Page) -> Option<wgpu::Buffer> {
+2027-01-01T21:24:10.5175613Z     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `gfx::arena::starling::<impl gfx::arena::Arena>::keep_spare` is reachable at visibility `pub`
+2027-01-01T21:24:10.5176488Z     |
+2027-01-01T21:24:10.5177030Z note: but type `gfx::arena::Page` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5177738Z    --> crates/sunrise-client-render/src/gfx/arena.rs:152:1
+2027-01-01T21:24:10.5178269Z     |
+2027-01-01T21:24:10.5178581Z 152 | struct Page {
+2027-01-01T21:24:10.5178910Z     | ^^^^^^^^^^^
+2027-01-01T21:24:10.5179118Z 
+2027-01-01T21:24:10.5186689Z warning: type `CachedVariant` is more private than the item `build::Compiled::variants`
+2027-01-01T21:24:10.5187646Z    --> crates/sunrise-client-render/src/gfx/mod_pipelines/build.rs:252:5
+2027-01-01T21:24:10.5188348Z     |
+2027-01-01T21:24:10.5188870Z 252 |     pub variants: Vec<Option<CachedVariant>>,
+2027-01-01T21:24:10.5189911Z     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ field `build::Compiled::variants` is reachable at visibility `pub`
+2027-01-01T21:24:10.5190594Z     |
+2027-01-01T21:24:10.5191078Z note: but type `CachedVariant` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5191825Z    --> crates/sunrise-client-render/src/gfx/mod_pipelines.rs:165:1
+2027-01-01T21:24:10.5192362Z     |
+2027-01-01T21:24:10.5192664Z 165 | enum CachedVariant {
+2027-01-01T21:24:10.5193040Z     | ^^^^^^^^^^^^^^^^^^
+2027-01-01T21:24:10.5193258Z 
+2027-01-01T21:24:10.5221643Z warning: type `options_ui::Row` is more private than the item `native_game_rows`
+2027-01-01T21:24:10.5222738Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:388:1
+2027-01-01T21:24:10.5223418Z      |
+2027-01-01T21:24:10.5223997Z  388 | pub fn native_game_rows(s: &Settings) -> Vec<Row> {
+2027-01-01T21:24:10.5224997Z      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `native_game_rows` is reachable at visibility `pub`
+2027-01-01T21:24:10.5225958Z      |
+2027-01-01T21:24:10.5226724Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5227581Z     --> crates/sunrise-client-render/src/options_ui.rs:2441:1
+2027-01-01T21:24:10.5228148Z      |
+2027-01-01T21:24:10.5228569Z 2441 | enum Row {
+2027-01-01T21:24:10.5229160Z      | ^^^^^^^^
+2027-01-01T21:24:10.5229525Z 
+2027-01-01T21:24:10.5230115Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::native_game_page_rows`
+2027-01-01T21:24:10.5231334Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:433:1
+2027-01-01T21:24:10.5231995Z      |
+2027-01-01T21:24:10.5232517Z  433 | pub fn native_game_page_rows(s: &Settings) -> Vec<Row> {
+2027-01-01T21:24:10.5233875Z      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `options_ui::starling::native_game_page_rows` is reachable at visibility `pub`
+2027-01-01T21:24:10.5234922Z      |
+2027-01-01T21:24:10.5235483Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5236236Z     --> crates/sunrise-client-render/src/options_ui.rs:2441:1
+2027-01-01T21:24:10.5236775Z      |
+2027-01-01T21:24:10.5237107Z 2441 | enum Row {
+2027-01-01T21:24:10.5237407Z      | ^^^^^^^^
+2027-01-01T21:24:10.5237605Z 
+2027-01-01T21:24:10.5238032Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::gpu_driver_rows`
+2027-01-01T21:24:10.5238909Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:497:1
+2027-01-01T21:24:10.5239503Z      |
+2027-01-01T21:24:10.5239855Z  497 | pub fn gpu_driver_rows() -> Vec<Row> {
+2027-01-01T21:24:10.5240643Z      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ function `options_ui::starling::gpu_driver_rows` is reachable at visibility `pub`
+2027-01-01T21:24:10.5241381Z      |
+2027-01-01T21:24:10.5241867Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5242609Z     --> crates/sunrise-client-render/src/options_ui.rs:2441:1
+2027-01-01T21:24:10.5243151Z      |
+2027-01-01T21:24:10.5243456Z 2441 | enum Row {
+2027-01-01T21:24:10.5243801Z      | ^^^^^^^^
+2027-01-01T21:24:10.5244021Z 
+2027-01-01T21:24:10.5245090Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::<impl options_ui::OptionsUi>::cape_rows`
+2027-01-01T21:24:10.5246107Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:1015:5
+2027-01-01T21:24:10.5246672Z      |
+2027-01-01T21:24:10.5247048Z 1015 |     pub fn cape_rows(&self) -> Vec<Row> {
+2027-01-01T21:24:10.5247969Z      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `options_ui::starling::<impl options_ui::OptionsUi>::cape_rows` is reachable at visibility `pub`
+2027-01-01T21:24:10.5248832Z      |
+2027-01-01T21:24:10.5249341Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5250077Z     --> crates/sunrise-client-render/src/options_ui.rs:2441:1
+2027-01-01T21:24:10.5250619Z      |
+2027-01-01T21:24:10.5250908Z 2441 | enum Row {
+2027-01-01T21:24:10.5251256Z      | ^^^^^^^^
+2027-01-01T21:24:10.5251447Z 
+2027-01-01T21:24:10.5252033Z warning: type `options_ui::Row` is more private than the item `options_ui::starling::<impl options_ui::OptionsUi>::skin_cloud_rows`
+2027-01-01T21:24:10.5253021Z     --> crates/sunrise-client-render/src/options_ui/starling.rs:1145:5
+2027-01-01T21:24:10.5253577Z      |
+2027-01-01T21:24:10.5253943Z 1145 |     pub fn skin_cloud_rows(&self) -> Vec<Row> {
+2027-01-01T21:24:10.5255029Z      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `options_ui::starling::<impl options_ui::OptionsUi>::skin_cloud_rows` is reachable at visibility `pub`
+2027-01-01T21:24:10.5255878Z      |
+2027-01-01T21:24:10.5256335Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5257027Z     --> crates/sunrise-client-render/src/options_ui.rs:2441:1
+2027-01-01T21:24:10.5257524Z      |
+2027-01-01T21:24:10.5257801Z 2441 | enum Row {
+2027-01-01T21:24:10.5258439Z      | ^^^^^^^^
+2027-01-01T21:24:10.5258638Z 
+2027-01-01T21:24:10.5259209Z warning: type `options_ui::Row` is more private than the item `options_ui::pages::<impl options_ui::OptionsUi>::added_rows`
+2027-01-01T21:24:10.5260136Z     --> crates/sunrise-client-render/src/options_ui_pages.rs:135:5
+2027-01-01T21:24:10.5260659Z      |
+2027-01-01T21:24:10.5261049Z  135 |     pub fn added_rows(&self, page: usize) -> Vec<Row> {
+2027-01-01T21:24:10.5261955Z      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method `options_ui::pages::<impl options_ui::OptionsUi>::added_rows` is reachable at visibility `pub`
+2027-01-01T21:24:10.5262759Z      |
+2027-01-01T21:24:10.5263209Z note: but type `options_ui::Row` is only usable at visibility `pub(self)`
+2027-01-01T21:24:10.5264081Z     --> crates/sunrise-client-render/src/options_ui.rs:2441:1
+2027-01-01T21:24:10.5271904Z      |
+2027-01-01T21:24:10.5272247Z 2441 | enum Row {
+2027-01-01T21:24:10.5272569Z      | ^^^^^^^^
+2027-01-01T21:24:10.5272789Z 
+2027-01-01T21:24:11.1898298Z warning: this lint expectation is unfulfilled
+2027-01-01T21:24:11.1899620Z    --> crates/sunrise-client-render/src/gfx/ray_scene.rs:136:14
+2027-01-01T21:24:11.1900501Z     |
+2027-01-01T21:24:11.1901670Z 136 |     #[expect(dead_code, reason = "spec #15624: shader packs' `trace` reads it next")]
+2027-01-01T21:24:11.1902484Z     |              ^^^^^^^^^
+2027-01-01T21:24:11.1902948Z     |
+2027-01-01T21:24:11.1903417Z     = note: spec #15624: shader packs' `trace` reads it next
+2027-01-01T21:24:11.1904103Z     = note: `#[warn(unfulfilled_lint_expectations)]` on by default
+2027-01-01T21:24:11.1904824Z 
+2027-01-01T21:26:46.5973593Z warning: `sunrise-client-render` (lib) generated 15 warnings
+2027-01-01T21:26:46.5975619Z    Compiling hkdf v0.12.4
+2027-01-01T21:27:11.3993360Z    Compiling image v0.25.10
+2027-01-01T21:27:26.3690551Z    Compiling lzma-rs v0.3.0
+2027-01-01T21:27:26.4045481Z    Compiling chacha20 v0.9.1
+2027-01-01T21:27:26.4753515Z    Compiling aead v0.5.2
+2027-01-01T21:27:26.5515494Z    Compiling sunrise-theme v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-theme)
+2027-01-01T21:27:26.8913237Z    Compiling starling-account v0.1.0 (/home/runner/work/starling/starling/crates/starling-account)
+2027-01-01T21:27:27.0053717Z    Compiling chacha20poly1305 v0.10.1
+2027-01-01T21:27:27.0550794Z    Compiling spake2 v0.4.0
+2027-01-01T21:27:31.6527682Z    Compiling sunrise-telemetry v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-telemetry)
+2027-01-01T21:27:36.3616722Z    Compiling sunrise-prepare v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-prepare)
+2027-01-01T21:27:48.3406017Z    Compiling sunrise-gameplay v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-gameplay)
+2027-01-01T21:27:48.4958562Z    Compiling sunrise-client-gameplay v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-gameplay)
+2027-01-01T21:27:48.6476766Z    Compiling sunrise-mod-render v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mod-render)
+2027-01-01T21:27:48.7911407Z    Compiling sunrise-mcp v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-mcp)
+2027-01-01T21:27:49.1654014Z    Compiling if-addrs v0.15.0
+2027-01-01T21:27:49.5793433Z    Compiling fnv v1.0.7
+2027-01-01T21:27:49.6198184Z    Compiling sunrise-friends v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-friends)
+2027-01-01T21:27:55.7843909Z    Compiling sunrise-client-lib v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client-lib)
+2027-01-01T21:28:04.5134792Z warning: type `SettingControl<'a>` is more private than the item `display_settings::rows`
+2027-01-01T21:28:04.5135930Z    --> crates/sunrise-client-lib/../sunrise-client/src/ha_launcher/display_settings.rs:16:1
+2027-01-01T21:28:04.5136595Z     |
+2027-01-01T21:28:04.5136936Z  16 | / pub fn rows<'a>(
+2027-01-01T21:28:04.5137387Z  17 | |     settings: &Settings,
+2027-01-01T21:28:04.5137924Z  18 | |     values: &'a [String; DisplayOption::ALL.len()],
+2027-01-01T21:28:04.5138537Z  19 | | ) -> Vec<(&'static str, &'static str, SettingControl<'a>)> {
+2027-01-01T21:28:04.5139699Z     | |__________________________________________________________^ function `display_settings::rows` is reachable at visibility `pub`
+2027-01-01T21:28:04.5140440Z     |
+2027-01-01T21:28:04.5140865Z note: but type `SettingControl<'a>` is only usable at visibility `pub(self)`
+2027-01-01T21:28:04.5141633Z    --> crates/sunrise-client-lib/../sunrise-client/src/ha_launcher/launcher_pages.rs:779:1
+2027-01-01T21:28:04.5142230Z     |
+2027-01-01T21:28:04.5142509Z 779 | enum SettingControl<'a> {
+2027-01-01T21:28:04.5142837Z     | ^^^^^^^^^^^^^^^^^^^^^^^
+2027-01-01T21:28:04.5143218Z     = note: `#[warn(private_interfaces)]` on by default
+2027-01-01T21:28:04.5143512Z 
+2027-01-01T21:29:21.8686032Z    Compiling starling-catalog v0.1.0 (/home/runner/work/starling/starling/crates/starling-catalog)
+2027-01-01T21:29:36.8806492Z warning: `sunrise-client-lib` (lib) generated 1 warning
+2027-01-01T21:29:36.8807393Z    Compiling uuid v1.28.0
+2027-01-01T21:29:37.2440765Z    Compiling sunrise-client v0.1.0 (/home/runner/work/starling/starling/crates/sunrise-client)
+2027-01-01T21:29:37.3707370Z    Compiling gilrs v0.11.2
+2027-01-01T21:29:37.3840516Z    Compiling gilrs-core v0.6.8
+2027-01-01T21:29:46.5165748Z error[E0308]: mismatched types
+2027-01-01T21:29:46.5166603Z    --> crates/sunrise-client-gameplay/src/game/network/remote/starling.rs:349:13
+2027-01-01T21:29:46.5167268Z     |
+2027-01-01T21:29:46.5167689Z 349 |         let Some(p) = &lp.common.pl.player else {
+2027-01-01T21:29:46.5168344Z     |             ^^^^^^^   -------------------- this expression has type `&BodyState`
+2027-01-01T21:29:46.5168903Z     |             |
+2027-01-01T21:29:46.5169296Z     |             expected `BodyState`, found `Option<_>`
+2027-01-01T21:29:46.5169764Z     |
+2027-01-01T21:29:46.5170122Z     = note: expected struct `BodyState`
+2027-01-01T21:29:46.5170631Z                  found enum `std::option::Option<_>`
+2027-01-01T21:29:46.5170941Z 
+2027-01-01T21:29:46.5211085Z error[E0308]: mismatched types
+2027-01-01T21:29:46.5212215Z    --> crates/sunrise-client-gameplay/src/game/network/remote/starling.rs:448:16
+2027-01-01T21:29:46.5213092Z     |
+2027-01-01T21:29:46.5214177Z 448 |         if let Some(player) = &lp.common.pl.player {
+2027-01-01T21:29:46.5215232Z     |                ^^^^^^^^^^^^   -------------------- this expression has type `&BodyState`
+2027-01-01T21:29:46.5215810Z     |                |
+2027-01-01T21:29:46.5216188Z     |                expected `BodyState`, found `Option<_>`
+2027-01-01T21:29:46.5216641Z     |
+2027-01-01T21:29:46.5216960Z     = note: expected struct `BodyState`
+2027-01-01T21:29:46.5217478Z                  found enum `std::option::Option<_>`
+2027-01-01T21:29:46.5217781Z 
+2027-01-01T21:29:57.4107283Z For more information about this error, try `rustc --explain E0308`.
+2027-01-01T21:29:57.4882537Z error: could not compile `sunrise-client-gameplay` (lib) due to 2 previous errors
+2027-01-01T21:29:57.4883557Z warning: build failed, waiting for other jobs to finish...
+2027-01-01T21:34:03.2423068Z note: If the build failed due to a missing target, you can run this command:
+2027-01-01T21:34:03.2423731Z note: 
+2027-01-01T21:34:03.2424047Z note:     rustup target install aarch64-linux-android
+2027-01-01T21:34:03.2424450Z Traceback (most recent call last):
+2027-01-01T21:34:03.2467308Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 648, in <module>
+2027-01-01T21:34:03.2468030Z     main()
+2027-01-01T21:34:03.2468475Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 590, in main
+2027-01-01T21:34:03.2469006Z     build_library(args.profile, ndk, sdk, args.abi)
+2027-01-01T21:34:03.2469576Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 217, in build_library
+2027-01-01T21:34:03.2470134Z     run(*command, cwd=ROOT, env=env)
+2027-01-01T21:34:03.2470614Z   File "/home/runner/work/starling/starling/packaging/android/build_apk.py", line 114, in run
+2027-01-01T21:34:03.2471150Z     subprocess.run([str(a) for a in args], check=True, **kwargs)
+2027-01-01T21:34:03.2471983Z   File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/subprocess.py", line 571, in run
+2027-01-01T21:34:03.2472496Z     raise CalledProcessError(retcode, process.args,
+2027-01-01T21:34:03.2473321Z subprocess.CalledProcessError: Command '['cargo', 'ndk', '-t', 'arm64-v8a', '--platform', '26', 'build', '-Zbuild-std=std,panic_unwind', '--profile', 'quick', '-p', 'sunrise-android']' returned non-zero exit status 101.
+2027-01-01T21:34:03.2542361Z ##[error]Process completed with exit code 1.
