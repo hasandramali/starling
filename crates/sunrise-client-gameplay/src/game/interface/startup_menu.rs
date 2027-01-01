@@ -766,6 +766,8 @@ impl Loading {
             match event {
                 Event::DiagnosticsExport => super::diagnostics::export_diagnostics(),
                 Event::DiagnosticsOpen => super::diagnostics::open_diagnostics(),
+                Event::DiagnosticsLogging => super::diagnostics::toggle_logging(false),
+                Event::DiagnosticsMovementTrace => super::diagnostics::toggle_logging(true),
                 Event::DiagnosticsRecord => {
                     if crate::performance::active() {
                         crate::performance::stop();

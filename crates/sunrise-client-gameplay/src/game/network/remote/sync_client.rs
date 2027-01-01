@@ -288,6 +288,13 @@ impl crate::game::ClientGame<'_> {
     /// `MultiPlayerGameMode.tick` sends it at the start of the next tick (`remote_handle_input`).
     #[sunrise_mod_api_macros::replaceable]
     pub fn remote_send_state(&mut self, lp: &mut crate::game::ClientTurn, input: u8) {
+        self.remote_trace_body(lp, "send-state");
+        if sunrise_client::logging::movement_trace_enabled() {
+            let _ = sunrise_client::logging::movement_trace(format_args!(
+                "tick={} current input={input:#04x}",
+                self.ticks
+            ));
+        }
         // Minecraft.tick's sendChanges also skips the tick that removed the player.
         if self.local_player_removed_by_death() {
             return;

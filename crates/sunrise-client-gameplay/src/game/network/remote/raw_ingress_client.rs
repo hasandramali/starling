@@ -205,6 +205,9 @@ impl crate::game::ClientGame<'_> {
         }
         self.reset_book_view(lp);
         log::info!("Sunrise: disconnected: {reason}");
+        if after_login {
+            self.remote_disconnect_diagnostics(lp);
+        }
         let by = if from_server {
             sunrise_hooks::connection::By::Server
         } else {

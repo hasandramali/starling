@@ -465,5 +465,10 @@
   "starling.controls.next": "Sonraki tuşlar",
   "starling.utility.player_esp": "Oyuncu ESP",
   "starling.utility.player_esp_hint": "Takip edilen oyuncuların hitbox çizgilerini duvarların arkasında ve görünmeyen chunklarda gösterir.",
-  "starling.utility.zoom_fov": "Basılı tutarak yakınlaştır · 30° FOV · eller gizli"
+  "starling.utility.zoom_fov": "Basılı tutarak yakınlaştır · 30° FOV · eller gizli",
+  "starling.diagnostics.logging_on": "Log kaydı: AÇIK",
+  "starling.diagnostics.logging_off": "Log kaydı: KAPALI",
+  "starling.diagnostics.trace_on": "Ayrıntılı hareket / paket kaydı: AÇIK",
+  "starling.diagnostics.trace_off": "Ayrıntılı hareket / paket kaydı: KAPALI",
+  "starling.diagnostics.trace_hint": "Ayrıntılı mod her hareket tickini, giriş bayraklarını, paket istek/sonuçlarını ve sunucu düzeltmelerini kaydeder. Performansı düşürebilir. Loglar mevcut arşiv sınırıyla 8 MiB boyutunda döndürülür. Log kaydını kapatmak ayrıntılı kaydı da duraklatır."
 }

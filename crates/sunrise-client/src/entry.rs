@@ -173,6 +173,10 @@ pub fn start(
         }
         (launch.context.home.clone(), "client", "Render thread")
     };
+    #[cfg(feature = "client")]
+    if side == "client" {
+        crate::logging_settings::Settings::load(&logging::private_home()).apply();
+    }
     logging::init(
         logging::player_dir_override().unwrap_or(home.as_path()),
         thread,

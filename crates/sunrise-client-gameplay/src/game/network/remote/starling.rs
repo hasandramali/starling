@@ -130,6 +130,9 @@ impl State {
 
     /// A tick ended to the server (ClientTickEnd went).
     pub(super) fn tick_ended(&mut self) {
+        if !sunrise_client::logging::output_enabled() {
+            return;
+        }
         self.count_rate(0, 1);
         let now = Instant::now();
         if let Some(gap) = self.tick_end_at.replace(now).map(|at| now - at)
@@ -145,6 +148,9 @@ impl State {
     /// A movement packet went: counted, kept in the trail, and logged when it came late or was
     /// the first.
     pub(super) fn moved(&mut self, position: [f64; 3], on_ground: bool, input: u8) {
+        if !sunrise_client::logging::output_enabled() {
+            return;
+        }
         self.count_rate(1, 0);
         if self.trail.len() == TRAIL {
             self.trail.pop_front();
@@ -221,20 +227,26 @@ impl State {
                 .map_or(-1, |at| at.elapsed().as_millis() as i64)
         );
         if self.setbacks == 1 || self.setbacks.is_multiple_of(50) {
-            let now = Instant::now();
-            let trail: Vec<String> = self
-                .trail
-                .iter()
-                .map(|([x, y, z], ground, input, at)| {
-                    format!(
-                        "-{}ms {x:.3} {y:.3} {z:.3} {}{input:#04x}",
-                        (now - *at).as_millis(),
-                        if *ground { "ground " } else { "air " }
-                    )
-                })
-                .collect();
-            log::info!("Sunrise: the moves before it: {}", trail.join(" | "));
+            log::info!(
+                "Sunrise: the moves before it: {}",
+                self.movement_trail(Instant::now())
+            );
         }
+    }
+
+    /// Format the existing bounded movement buffer only when a correction or disconnect needs it.
+    fn movement_trail(&self, now: Instant) -> String {
+        self.trail
+            .iter()
+            .map(|([x, y, z], ground, input, at)| {
+                format!(
+                    "-{}ms {x:.3} {y:.3} {z:.3} {}{input:#04x}",
+                    now.saturating_duration_since(*at).as_millis(),
+                    if *ground { "ground " } else { "air " }
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(" | ")
     }
 }
 
@@ -261,6 +273,220 @@ fn waits_for_the_view(packet: &S, steered: bool, queued: bool) -> bool {
 }
 
 impl crate::game::ClientGame<'_> {
+    /// Trace only movement-related engine requests; held/admitted is not a wire-send timestamp.
+    /// Chat, sign text, login secrets and custom payload bodies are intentionally absent.
+    pub(in crate::game) fn remote_trace_outbound(&self, packet: &S) -> Option<u64> {
+        if !sunrise_client::logging::movement_trace_enabled() {
+            return None;
+        }
+        if matches!(
+            packet,
+            S::MovePlayerPos(_)
+                | S::MovePlayerPosRot(_)
+                | S::MovePlayerRot(_)
+                | S::MovePlayerStatus(_)
+                | S::MoveVehicle(_)
+                | S::PlayerInput(_)
+                | S::ClientTickEnd(_)
+                | S::PlayerCommand(_)
+                | S::PlayerAbilities(_)
+                | S::AcceptTeleportation(_)
+                | S::PlayerAction(_)
+                | S::Attack(_)
+                | S::Interact(_)
+                | S::UseItem(_)
+                | S::UseItemOn(_)
+                | S::Punch(_)
+                | S::PaddleBoat(_)
+        ) {
+            return sunrise_client::logging::movement_trace(format_args!(
+                "tick={} TX_REQUEST {packet:?}",
+                self.ticks
+            ));
+        }
+        None
+    }
+
+    /// Incoming physical changes that can alter the local simulation; unrelated entity traffic
+    /// is excluded so a busy server does not bury the local player's diagnostics.
+    pub(in crate::game) fn remote_trace_inbound(&self, packet: &C) {
+        if !sunrise_client::logging::movement_trace_enabled() {
+            return;
+        }
+        let local = self.client.remote.as_ref().map(|r| r.entity_id);
+        let relevant = match packet {
+            C::PlayerPosition(_)
+            | C::PlayerRotation(_)
+            | C::PlayerAbilities(_)
+            | C::SetHealth(_)
+            | C::Respawn(_)
+            | C::TickingState(_)
+            | C::TickingStep(_) => true,
+            C::SetEntityMotion(p) => Some(p.id) == local,
+            C::UpdateAttributes(p) => Some(p.id) == local,
+            C::UpdateMobEffect(p) => Some(p.id) == local,
+            C::RemoveMobEffect(p) => Some(p.id) == local,
+            C::EntityEvent(p) => Some(p.id) == local,
+            _ => false,
+        };
+        if relevant {
+            let _ = sunrise_client::logging::movement_trace(format_args!(
+                "tick={} RX_APPLY {packet:?}",
+                self.ticks
+            ));
+        }
+    }
+
+    /// Detailed state and supporting blocks at tick boundaries, read only from loaded chunks.
+    /// The switch is checked before any formatting, world reads or temporary allocation.
+    pub(in crate::game) fn remote_trace_body(&self, lp: &crate::game::ClientTurn, phase: &str) {
+        if !sunrise_client::logging::movement_trace_enabled() {
+            return;
+        }
+        let Some(remote) = &self.client.remote else {
+            return;
+        };
+        let Some(p) = &lp.common.pl.player else {
+            return;
+        };
+        let _ = sunrise_client::logging::movement_trace(format_args!(
+            "tick={} phase={} pos={:.9},{:.9},{:.9} velocity={:.9},{:.9},{:.9} yaw={} pitch={} ground={} hit_horizontal={} hit_minor={} sprint={} sprint_modifier={} flying={} swimming={} auto_jump={} input={:#04x} stick={} focus={} pause={} backlog={}",
+            self.ticks,
+            phase,
+            p.position.x,
+            p.position.y,
+            p.position.z,
+            p.velocity.x,
+            p.velocity.y,
+            p.velocity.z,
+            lp.common.pl.yaw,
+            lp.common.pl.pitch,
+            p.ground.on_ground,
+            p.collision.horizontal,
+            p.collision.minor,
+            p.sprinting,
+            p.has_sprint_modifier(),
+            p.flying,
+            p.swimming,
+            p.was_auto_jump,
+            remote.last_input,
+            remote.starling.stick_mode.name(),
+            self.client.focused,
+            self.pause,
+            self.remote_backlog()
+        ));
+        if phase != "send-state" {
+            return;
+        }
+        let _ = sunrise_client::logging::movement_trace(format_args!(
+            "tick={} controls touch_left={:?} hardware_left={:?}",
+            self.ticks, self.client.pad.touch.left, self.client.pad.state.left
+        ));
+        let half = f64::from(p.dimensions.width) * 0.5;
+        let registry = self.common.pack.assets.registry;
+        for (dx, dz) in [
+            (0.0, 0.0),
+            (-half, -half),
+            (-half, half),
+            (half, -half),
+            (half, half),
+        ] {
+            let x = sunrise_core::mth::floor(p.position.x + dx);
+            let z = sunrise_core::mth::floor(p.position.z + dz);
+            if lp.common.lv.world.chunk_at(x >> 4, z >> 4).is_none() {
+                let _ = sunrise_client::logging::movement_trace(format_args!(
+                    "tick={} support x={} z={} unloaded",
+                    self.ticks, x, z
+                ));
+                continue;
+            }
+            for y in [
+                sunrise_core::mth::floor(p.position.y - 0.01),
+                sunrise_core::mth::floor(p.position.y),
+            ] {
+                let id = lp.common.lv.world.block(x, y, z);
+                let _ = sunrise_client::logging::movement_trace(format_args!(
+                    "tick={} support {},{},{} id={} block={:?}",
+                    self.ticks,
+                    x,
+                    y,
+                    z,
+                    id.0,
+                    registry.state(id)
+                ));
+            }
+        }
+    }
+
+    /// Snapshot the live movement context before disconnect clears it. This reuses the bounded
+    /// send history, adds no work to packet sending, and never changes inputs or physics.
+    pub(in crate::game::client_side) fn remote_disconnect_diagnostics(
+        &self,
+        lp: &crate::game::ClientTurn,
+    ) {
+        if !sunrise_client::logging::output_enabled() {
+            return;
+        }
+        let Some(remote) = &self.client.remote else {
+            return;
+        };
+        let state = &remote.starling;
+        let now = Instant::now();
+        log::info!(
+            "Starling: disconnect movement context: protocol {}, stick {}, input {:#04x}, setbacks {}, last move age {:?}, last tick-end age {:?}, last sent {:?}, decode errors {}",
+            sunrise_protocol::PROTOCOL_VERSION,
+            state.stick_mode.name(),
+            remote.last_input,
+            state.setbacks,
+            state.moved_at.map(|at| now.saturating_duration_since(at)),
+            state
+                .tick_end_at
+                .map(|at| now.saturating_duration_since(at)),
+            remote.position_sender.last_sent(),
+            remote.decode_errors
+        );
+        if let Some(player) = &lp.common.pl.player {
+            log::info!(
+                "Starling: disconnect body: position {:.6} {:.6} {:.6}, velocity {:.6} {:.6} {:.6}, ground {}, horizontal collision {}, minor collision {}, sprint {}, sprint modifier {}, flying {}, swimming {}, auto jump {}",
+                player.position.x,
+                player.position.y,
+                player.position.z,
+                player.velocity.x,
+                player.velocity.y,
+                player.velocity.z,
+                player.ground.on_ground,
+                player.collision.horizontal,
+                player.collision.minor,
+                player.sprinting,
+                player.has_sprint_modifier(),
+                player.flying,
+                player.swimming,
+                player.was_auto_jump
+            );
+        }
+        #[cfg(target_os = "android")]
+        {
+            use sunrise_client::android_controls::utilities::Utility;
+            let settings = &self.client.mobile.controls.settings;
+            let enabled = Utility::ALL
+                .into_iter()
+                .filter(|kind| settings.utilities.enabled(*kind))
+                .map(|kind| kind.metadata().0)
+                .collect::<Vec<_>>()
+                .join(",");
+            log::info!(
+                "Starling: disconnect touch: analog {}, mode {:?}, utilities [{}]",
+                settings.analog_movement,
+                settings.mode,
+                enabled
+            );
+        }
+        log::info!(
+            "Starling: moves before disconnect: {}",
+            state.movement_trail(now)
+        );
+    }
+
     /// Free Direction's part of `send`: whether `packet` waits for the next tick. A hit, a use,
     /// a block placed or an item dropped goes where the player looks: a server places stairs,
     /// throws and aims by the rotation it was last sent. While that is the stick's steering

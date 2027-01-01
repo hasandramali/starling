@@ -17,6 +17,7 @@ pub mod diagnostics;
 #[cfg(target_os = "android")]
 #[allow(unsafe_code)]
 pub mod ha_launcher;
+pub mod logging_settings;
 pub mod performance;
 #[cfg(test)]
 #[global_allocator]

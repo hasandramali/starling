@@ -24,6 +24,50 @@ use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Local, NaiveDate};
 
+/// Runtime switches for the game logger. Off stops file/console output and skips formatting
+/// through the log facade; previously queued records may finish writing before flush returns.
+static OUTPUT_ENABLED: AtomicBool = AtomicBool::new(true);
+static MOVEMENT_TRACE: AtomicBool = AtomicBool::new(false);
+static TRACE_SEQUENCE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static TRACE_START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+const TRACE_FILE_LIMIT: u64 = 8 * 1024 * 1024;
+
+pub fn output_enabled() -> bool {
+    OUTPUT_ENABLED.load(Ordering::Relaxed)
+}
+pub fn movement_trace_requested() -> bool {
+    MOVEMENT_TRACE.load(Ordering::Relaxed)
+}
+pub fn movement_trace_enabled() -> bool {
+    output_enabled() && movement_trace_requested()
+}
+
+/// Apply runtime logging choices. Detailed movement tracing does not enable third-party debug
+/// logs or dump chat/authentication/custom-payload contents. Callers persist their own choices.
+pub fn configure_output(enabled: bool, movement_trace: bool) {
+    MOVEMENT_TRACE.store(movement_trace, Ordering::Relaxed);
+    OUTPUT_ENABLED.store(enabled, Ordering::Relaxed);
+    log::set_max_level(if enabled {
+        log::LevelFilter::Info
+    } else {
+        log::LevelFilter::Off
+    });
+    if !enabled {
+        flush();
+    }
+}
+
+/// Ordered, monotonic timing for movement diagnostics. No formatting or allocation while Off.
+pub fn movement_trace(message: std::fmt::Arguments<'_>) -> Option<u64> {
+    if !movement_trace_enabled() {
+        return None;
+    }
+    let age = TRACE_START.get_or_init(Instant::now).elapsed().as_micros();
+    let seq = TRACE_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    log::info!(target: "sunrise_movement_trace", "TRACE #{seq} +{age}us {message}");
+    Some(seq)
+}
+
 /// DefaultRolloverStrategy's default `max`: archives kept for one date.
 pub const MAX_ARCHIVES_PER_DAY: u32 = 7;
 /// The last run's log, uncompressed beside latest.log.
@@ -401,6 +445,17 @@ impl Writer {
                         }
                         self.date = date;
                     }
+                    // Keep detailed sessions bounded using the existing archive rotation. This
+                    // runs on the writer thread; normal/off logging adds no size probe.
+                    if movement_trace_requested()
+                        && let Some(latest) = &mut self.file
+                        && latest
+                            .file
+                            .metadata()
+                            .is_ok_and(|m| m.len() >= TRACE_FILE_LIMIT)
+                    {
+                        let _ = roll(&mut latest.file, &self.dir, self.date, false);
+                    }
                     let echo_record = matches!(echo, Echo::Record);
                     if self.file.is_some() || echo_record {
                         let mut text = lines.join("\n");
@@ -664,6 +719,9 @@ const ERRORS_ONLY: &[&str] = &["calloop"];
 
 impl log::Log for Logger<'_> {
     fn enabled(&self, meta: &log::Metadata) -> bool {
+        if !output_enabled() {
+            return false;
+        }
         let target = meta.target();
         let floor = if ERRORS_ONLY.iter().any(|name| target_matches(target, name)) {
             log::Level::Error
@@ -674,6 +732,9 @@ impl log::Log for Logger<'_> {
     }
 
     fn log(&self, record: &log::Record) {
+        if !output_enabled() {
+            return;
+        }
         let console = CONSOLE.get();
         if !self.enabled(record.metadata()) {
             if let Some(console) = console
@@ -762,6 +823,9 @@ impl log::Log for Logger<'_> {
 
 impl Logger<'_> {
     fn send(&self, thread: &str, level: log::Level, message: &str, stderr: Echo) {
+        if !output_enabled() {
+            return;
+        }
         let now = Local::now();
         // As log4j writes a multi-line message: the pattern once, the rest as it is.
         let lines: Vec<String> = message
@@ -859,13 +923,20 @@ pub fn init(home: &Path, main_thread: &'static str) {
         logger
     });
     if log::set_logger(logger).is_ok() {
-        log::set_max_level(log::LevelFilter::Info);
+        log::set_max_level(if output_enabled() {
+            log::LevelFilter::Info
+        } else {
+            log::LevelFilter::Off
+        });
     }
 }
 
 /// Writes to the log file under the current thread's log name. Set `printed_elsewhere` only
 /// when the caller also prints this message to a terminal, so the tap can see it without a file.
 pub fn write_current(level: log::Level, message: &str, printed_elsewhere: bool) {
+    if !output_enabled() {
+        return;
+    }
     let current = std::thread::current();
     let main = LOGGER.get().map_or("main", |logger| logger.main_thread);
     let thread = match current.name() {
@@ -881,6 +952,9 @@ pub fn write_current(level: log::Level, message: &str, printed_elsewhere: bool) 
 
 /// Writes `message` to the log file only, under the thread vanilla names for it.
 pub fn write_as(thread: &str, level: log::Level, message: &str) {
+    if !output_enabled() {
+        return;
+    }
     if let Some(logger) = LOGGER.get() {
         logger.send(thread, level, message, Echo::Quiet);
     }
@@ -889,9 +963,14 @@ pub fn write_as(thread: &str, level: log::Level, message: &str) {
 /// Writes a line that the caller also prints to a terminal, under the thread vanilla names for
 /// it (`Server thread` for a login refused on a connection's own thread).
 pub fn write_mirrored_as(thread: &str, level: log::Level, message: &str) {
+    if !output_enabled() {
+        return;
+    }
     if let Some(logger) = LOGGER.get() {
         logger.send(thread, level, message, Echo::Mirrored);
-    } else if let Some(mut queue) = TAP.lock_if_capturing() {
+    } else if output_enabled()
+        && let Some(mut queue) = TAP.lock_if_capturing()
+    {
         queue.push(thread, level, message);
     }
 }

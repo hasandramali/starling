@@ -61,6 +61,7 @@ impl ClientGame<'_> {
         packet: sunrise_protocol::packets::play::Clientbound,
     ) -> super::Result<()> {
         use sunrise_protocol::packets::play::Clientbound as C;
+        self.remote_trace_inbound(&packet);
         if self.entity_section_scope(lp).is_none() {
             return self.apply_packet(lp, packet);
         }

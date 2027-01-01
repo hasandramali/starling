@@ -638,6 +638,8 @@ impl crate::game::ClientGame<'_> {
                 Event::DiagnosticsOpen => self.open_diagnostics(),
                 Event::DiagnosticsRecord => self.toggle_diagnostic_recording(lp),
                 Event::DiagnosticsGpu => self.toggle_diagnostic_gpu(),
+                Event::DiagnosticsLogging => super::diagnostics::toggle_logging(false),
+                Event::DiagnosticsMovementTrace => super::diagnostics::toggle_logging(true),
                 Event::PerfLab(i) => self.perf_lab_next(i),
                 Event::Calibrate(i) => self.perf_calibrate_button(lp, i),
                 Event::ButtonClick => self.play_audio_button_click(lp),

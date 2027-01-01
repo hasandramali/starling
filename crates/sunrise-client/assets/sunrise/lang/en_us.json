@@ -646,5 +646,10 @@
   "starling.controls.next": "Next targets",
   "starling.utility.player_esp": "Player ESP",
   "starling.utility.player_esp_hint": "Show hitbox-style outlines for tracked players, through walls and outside visible chunks.",
-  "starling.utility.zoom_fov": "Hold zoom · 30° FOV · hide hands"
+  "starling.utility.zoom_fov": "Hold zoom · 30° FOV · hide hands",
+  "starling.diagnostics.logging_on": "Log output: ON",
+  "starling.diagnostics.logging_off": "Log output: OFF",
+  "starling.diagnostics.trace_on": "Detailed movement / packets: ON",
+  "starling.diagnostics.trace_off": "Detailed movement / packets: OFF",
+  "starling.diagnostics.trace_hint": "Detailed mode records each movement tick, input flags, packet requests/results and server corrections. It can reduce performance. Logs rotate at 8 MiB using the existing archive limit. Turning log output off also pauses detailed recording."
 }

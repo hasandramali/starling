@@ -108,6 +108,26 @@ impl crate::game::ClientGame<'_> {
         open_diagnostics();
     }
 }
+/// Diagnostics switches take effect immediately and persist across app/profile restarts.
+pub(super) fn toggle_logging(trace: bool) {
+    let mut settings = sunrise_client::logging_settings::Settings {
+        enabled: logging::output_enabled(),
+        movement_trace: logging::movement_trace_requested(),
+    };
+    if trace {
+        settings.movement_trace = !logging::movement_trace_enabled();
+        if settings.movement_trace {
+            settings.enabled = true;
+        }
+    } else {
+        settings.enabled ^= true;
+    }
+    if let Err(error) = settings.save_and_apply(&logging::private_home()) {
+        log::warn!("Cannot save logging settings: {error}");
+        *NOTICE.lock().unwrap_or_else(|e| e.into_inner()) = Some("starling.diagnostics.failed");
+    }
+}
+
 pub(super) fn export_diagnostics() {
     if EXPORTING.swap(true, Ordering::Relaxed) {
         return;

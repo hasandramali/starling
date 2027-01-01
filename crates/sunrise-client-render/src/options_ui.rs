@@ -1847,6 +1847,8 @@ pub(crate) enum Act {
     DiagnosticsOpen,
     DiagnosticsRecord,
     DiagnosticsGpu,
+    DiagnosticsLogging,
+    DiagnosticsMovementTrace,
     PerfLab(u8),
     Calibrate(u8),
     None,
@@ -2029,6 +2031,8 @@ pub enum Event {
     DiagnosticsOpen,
     DiagnosticsRecord,
     DiagnosticsGpu,
+    DiagnosticsLogging,
+    DiagnosticsMovementTrace,
     /// Dropped resource packs accepted on the confirmation screen.
     ImportPacks(Vec<std::path::PathBuf>),
     /// One of the performance test's switches (`perf_lab`), by index: the next choice.
@@ -3299,6 +3303,35 @@ impl OptionsUi {
                 let mut rows = vec![
                     Row::Paragraph(lang::get("starling.diagnostics.notice")),
                     Row::Paragraph(lang::get("starling.diagnostics.overhead")),
+                    Row::Buttons(
+                        button(
+                            0.0,
+                            0.0,
+                            310.0,
+                            tr(if crate::logging::output_enabled() {
+                                "starling.diagnostics.logging_on"
+                            } else {
+                                "starling.diagnostics.logging_off"
+                            }),
+                            Act::DiagnosticsLogging,
+                        ),
+                        None,
+                    ),
+                    Row::Buttons(
+                        button(
+                            0.0,
+                            0.0,
+                            310.0,
+                            tr(if crate::logging::movement_trace_enabled() {
+                                "starling.diagnostics.trace_on"
+                            } else {
+                                "starling.diagnostics.trace_off"
+                            }),
+                            Act::DiagnosticsMovementTrace,
+                        ),
+                        None,
+                    ),
+                    Row::Paragraph(lang::get("starling.diagnostics.trace_hint")),
                     Row::Buttons(
                         button(
                             0.0,
@@ -4866,6 +4899,10 @@ impl OptionsUi {
                         Act::DiagnosticsOpen => events.push(Event::DiagnosticsOpen),
                         Act::DiagnosticsRecord => events.push(Event::DiagnosticsRecord),
                         Act::DiagnosticsGpu => events.push(Event::DiagnosticsGpu),
+                        Act::DiagnosticsLogging => events.push(Event::DiagnosticsLogging),
+                        Act::DiagnosticsMovementTrace => {
+                            events.push(Event::DiagnosticsMovementTrace)
+                        }
                         Act::PerfLab(i) => events.push(Event::PerfLab(*i)),
                         Act::Calibrate(i) => events.push(Event::Calibrate(*i)),
                         Act::PickGpuDriver(id) => pick_gpu_driver(id),
@@ -6243,6 +6280,10 @@ impl OptionsUi {
                         Act::DiagnosticsOpen => events.push(Event::DiagnosticsOpen),
                         Act::DiagnosticsRecord => events.push(Event::DiagnosticsRecord),
                         Act::DiagnosticsGpu => events.push(Event::DiagnosticsGpu),
+                        Act::DiagnosticsLogging => events.push(Event::DiagnosticsLogging),
+                        Act::DiagnosticsMovementTrace => {
+                            events.push(Event::DiagnosticsMovementTrace)
+                        }
                         Act::PerfLab(i) => events.push(Event::PerfLab(i)),
                         Act::Calibrate(i) => events.push(Event::Calibrate(i)),
                         Act::PickGpuDriver(id) => pick_gpu_driver(&id),

@@ -286,9 +286,18 @@ impl ClientGame<'_> {
         if self.client.remote.is_none() {
             return PlaySend::Unavailable;
         }
-        if self.client_packet_send_canceled(lp, &packet) {
-            return PlaySend::Cancelled;
+        let trace = self.remote_trace_outbound(&packet);
+        let result = if self.client_packet_send_canceled(lp, &packet) {
+            PlaySend::Cancelled
+        } else {
+            self.send_or_hold_play(packet, None)
+        };
+        if let Some(request) = trace {
+            let _ = sunrise_client::logging::movement_trace(format_args!(
+                "tick={} TX_RESULT request=#{} result={result:?}",
+                self.ticks, request
+            ));
         }
-        self.send_or_hold_play(packet, None)
+        result
     }
 }

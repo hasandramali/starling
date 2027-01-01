@@ -1802,6 +1802,7 @@ pub fn main(app: AndroidApp, hooks: Start) {
         );
     }
     logging::set_console(logcat);
+    crate::logging_settings::Settings::load(&private).apply();
     crate::system_stats::set_probes(crate::system_stats::Probes {
         heap_bytes,
         thermal_status,
